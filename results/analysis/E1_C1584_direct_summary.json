@@ -1,0 +1,14 @@
+{
+  "event_weighted_mean_bound": 5.080360693506937,
+  "event_weighted_mean_share": 0.19725328042756834,
+  "events": 1400028397.0,
+  "expected_bins_or_windows": 32705,
+  "expected_event_count": 1400055017,
+  "mean_share": 0.19730004855476826,
+  "mode": "direct",
+  "observed_bins_or_windows": 32705,
+  "observed_event_count": 1400055017,
+  "scenario": "C1584",
+  "trace_complete": true,
+  "trace_warnings": []
+}

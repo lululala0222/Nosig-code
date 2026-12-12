@@ -1,0 +1,49 @@
+% NoSig：背景與問題分解屬於 Methodology 的第一小節，後續證明接在 design.tex。
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Decomposition and conservative execution}
+\label{sec:background}
+\label{sec:decomposition}
+Each satellite and ground station has one LP; $S$ satellites and $G$ stations thus yield $n=S+G$ LPs regardless of worker count. Each LP retains its classical state, event queue and random stream. A satellite generates pairs and sends photon-arrival events to station LPs; stations manage arrivals, memories and protocol messages. Workers can execute different LPs across windows. Unlike LP-local classical state, entangled qubits owned by distinct LPs share a density matrix. \sys decouples worker assignment and logical qubit ownership: workers access shared pair objects directly, serializing operations on the same pair with its own lock (Figure~\ref{fig:architecture}).
+
+% 單欄 LP 架構示意圖直接用 TikZ；標籤統一 small（9pt），不縮放整圖。
+% v12：優先欄底放置，讓圖 1 跟在 Methodology 的介紹附近，避免提前浮到 Related Work 上方。
+% ! 僅放寬局部 float 放置限制，不修改模板的間距或頁面設定。
+\begin{figure}[!b]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw,rounded corners=2pt,align=center,inner sep=3pt,minimum height=5mm},
+  lp/.style={box,fill=blue!8,minimum width=15mm},
+  worker/.style={box,fill=black!6,minimum width=24mm},
+  pair/.style={box,fill=green!12,minimum width=24mm},
+  link/.style={-{Latex[length=2mm]},thick},
+  access/.style={-{Latex[length=2mm]},thick,gray!80}]
+\node[lp] (s) at (0,0) {Satellite\strut\\LP $s$};
+\node[lp] (a) at (2.25,0) {Station\strut\\LP $a$};
+\node[lp] (b) at (4.5,0) {Station\strut\\LP $b$};
+\node[worker] (w0) at (0.8,1.35) {Worker 0};
+\node[worker] (w1) at (3.7,1.35) {Worker 1};
+\draw[link] (w0.south) -- (s.north);
+\draw[link] (w0.south) -- (a.north);
+\draw[link] (w1.south) -- (b.north);
+\node[font=\small,fill=white,inner sep=1pt] at (2.25,0.68) {assignment};
+\node[pair] (p) at (2.25,-1.5) {Pair $a,b$\\$\rho_{ab}$, lock};
+\node[pair] (q) at (4.85,-1.5) {Other pair\\$\rho$, lock};
+\draw[access] (a.south) -- (p.north);
+\draw[access] (b.south west) -- (p.north east);
+\begin{scope}[on background layer]
+\node[draw,dashed,rounded corners=2pt,inner sep=4pt,fit=(p)(q)] (store) {};
+\end{scope}
+\node[font=\small,anchor=east,align=right] at (0.85,-1.5) {Shared\\store};
+\end{tikzpicture}
+\caption{Node-level LP decomposition. Worker assignment is independent of qubit ownership; LPs can reference the same locked pair object.}
+\label{fig:architecture}
+\Description{Two workers execute three logical processes; two station LPs reference a shared entangled pair with its own lock. A separate pair has an independent lock.}
+\end{figure}
+
+For a two-qubit state $\rho$, Bell fidelity is $F=\langle\Phi^+|\rho|\Phi^+\rangle$, where $|\Phi^+\rangle=(|00\rangle+|11\rangle)/\sqrt2$. Initial Werner pairs have weight $F_0$ on $|\Phi^+\rangle$ and $(1-F_0)/3$ on each other Bell state. Direct measurements report the fraction of disagreeing bits among same-basis measurements (QBER); in memory mode, a hub's Bell-state measurement (BSM) on halves of $(A,B)$ and $(B,C)$ creates entanglement between $A$ and $C$, with classical outcome messages conveying the Pauli correction~\cite{nielsen_chuang,sangouard2011repeaters}.
+
+Let $L>0$ lower-bound every inter-LP delay and $W$ be the earliest pending timestamp. A message sent in $[W,W+L)$ cannot arrive before $W+L$, so LPs can process their local events before exchanging remote messages~\cite{fujimoto1990pdes,nicol1993cost}. Message causality alone does not specify how shared quantum states can be updated.
+

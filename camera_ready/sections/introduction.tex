@@ -1,0 +1,35 @@
+\section{Introduction}
+\label{sec:introduction}
+
+% 第一段：問題與重要性。
+Applications of entanglement include networked computing, quantum key distribution and enhanced sensing~\cite{wehner2018quantum}. Optical-fiber transmissivity decreases exponentially with distance, motivating long-distance satellite links~\cite{yin2017satellite,khatri2021spooky}. As satellites move, network connectivity and channel conditions vary, making discrete-event simulation (DES) a practical tool for evaluating protocols and configurations~\cite{khatri2021spooky,coopmans2021netsquid,wu2021sequence}.
+
+At constellation scale, event processing is computationally expensive. In our synthetic coincidence-level workloads with 1,584 satellites, simulating 15 seconds of operation processes 345 million and 657 million events for direct measurements and memory-assisted swapping, respectively. The direct workload alone takes 40.2 seconds even with an optimized sequential event loop. Such costs accumulate across protocol parameters and stochastic realizations.
+
+% 第二段：現有方法的不足（引用時用 \cite）。
+Established quantum network simulators traditionally execute each run sequentially~\cite{coopmans2021netsquid,wu2021sequence}. Parallel discrete-event simulation (PDES) partitions simulated entities into logical processes (LPs) and executes causally safe events concurrently~\cite{chandy1979distributed,fujimoto1990pdes,nicol1993cost}. Entanglement complicates this decomposition: distinct LPs may own qubits represented by the same joint quantum state. Parallel SeQUeNCe addresses cross-process entanglement using rank-local quantum state managers and a global manager, with simulated nodes assigned to processes before execution~\cite{wu2024parallel}.
+
+Two challenges arise when parallelizing these simulations on shared-memory hardware.
+
+\noindent\textbf{C1: Correct and scalable shared-state access.} Causally safe events may still update the same joint density matrix, so independent LP execution does not by itself ensure safe concurrent access. A single state-access service serializes writes but adds communication and contention. In our same-kernel synchronous-manager baseline, service wait accounts for a median 85.4\% of recorded worker-phase time on the 1,584-satellite direct workload (\S\ref{sec:eval-breakdown}). The challenge is to eliminate this centralized path while preserving the sequential physical outcome distribution.
+
+\noindent\textbf{C2: Adapting to time-varying LP workloads.} Satellite motion shifts event-processing demand across LPs, while each conservative window must wait for its last worker to finish. Even static placement informed by a complete serial pilot exhibits a median busiest-to-mean event-count ratio of 1.44 across 16 workers in 100\,ms bins of a separate 600\,s, 528-satellite direct trace (\S\ref{sec:eval-breakdown}). The challenge is to redistribute execution without changing logical qubit ownership, LP-local event order or message causality.
+
+Parallel SeQUeNCe already observes that circuits issued by different processes within a synchronization window act on nonoverlapping qubits and do not require cross-process timestamp-ordered requests~\cite{wu2024parallel}. What remains to be characterized is the semantics of stochastic instruments under such interleavings: changing measurement order can change individual outcomes for fixed random streams, even when the joint distribution is unchanged. Live joint-state diagnostics can also depend on execution order.
+
+% 第三段：本文方法概述。
+Our key insight is that exclusive qubit ownership and positive lookahead yield disjoint quantum-operation supports across LPs within a window. By characterizing their admissible interleavings, we establish conditions under which the sequential joint distribution of LP histories and final physical states is preserved without cross-LP timestamp ordering inside conservative windows. For C1, \sys replaces the centralized access path with direct shared-memory access and per-pair synchronization; for C2, it decouples logical qubit ownership from worker placement, adaptively assigning LP execution without changing logical identities. A distinct terminal fidelity reference handles observations outside the physical-operation guarantee.
+
+\textbf{What ``unpinning'' means.} Existing designs pin each shared quantum state to the process or manager that serves it, and pin each simulated node to a fixed worker. \sys removes both pins: any worker may update a shared pair directly under the pair's lock, and simulated nodes move between workers as satellite motion shifts the load. The name refers to the no-signaling principle that makes the first step safe: operations by different nodes on one entangled state act on disjoint qubits and commute.
+
+% 貢獻列表（PPoPP 要求明確寫出 key contributions）
+\noindent\textbf{Contributions.}
+\begin{itemize}
+\item \textbf{Execution semantics.} We prove distributional equivalence for admissible interleavings of atomic quantum instruments, distinguish it from sample equivalence, and establish a terminal observation guarantee under an explicit retirement contract.
+\item \textbf{System architecture.} We implement these semantics through direct pair-state access, atomic swapping and load-adaptive LP scheduling.
+\item \textbf{Performance characterization.} Profiling and controlled ablations in both modes quantify the effects of state access (C1) and adaptive placement (C2). On 16 physical cores with 1,584 satellites, \sys achieves \speedupL$\times$ speedup over optimized Serial in direct mode and \crMemSpeedupLSixteen$\times$ in memory mode (\matchedMemorySpeedupLarge$\times$ in a matched endpoint cohort), keeps these speedups over a 600\,s horizon, and contrasts with \psq run on a satellite snapshot.
+\end{itemize}
+
+% 雙盲提醒：引用自己的舊作請用第三人稱。
+%   錯誤：We build on our previous work~\cite{xxx}.
+%   正確：We build on the work of Smith et al.~\cite{xxx}.

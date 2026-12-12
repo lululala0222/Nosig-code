@@ -1,0 +1,620 @@
+{
+  "manager_core_budget": {
+    "central": 1,
+    "sharded_default": 4,
+    "rule": "cap and deduplicate worker points at physical cores minus managers; use engine.shards if nonzero"
+  },
+  "main_host": "gpu4",
+  "format": "JSON syntax (a YAML 1.2 subset); parsed with Python's standard library",
+  "trace_disk_guard": {
+    "minimum_free_gb": 30,
+    "safety_factor": 1.5,
+    "trace_estimates_gb": {
+      "S_direct": 0.1,
+      "S_memory": 0.1,
+      "M_direct": 4.0,
+      "M_memory": 7.0,
+      "L_direct": 20.0,
+      "L_memory": 40.0,
+      "M_long": 0.5
+    },
+    "analysis_scratch_gb": {
+      "S_direct": 0.2,
+      "S_memory": 0.2,
+      "M_direct": 0.2,
+      "M_memory": 0.2,
+      "L_direct": 0.2,
+      "L_memory": 0.2,
+      "M_long": 2.5
+    }
+  },
+  "calibration": {
+    "placeholder": true,
+    "basis": "estimated serial wall seconds for the named 60 s, 1e9 Hz scenario; replace after calibration runs",
+    "serial_wall_s": {
+      "S_direct": 0.25,
+      "S_memory": 0.45,
+      "M_direct": 2.0,
+      "M_memory": 4.0,
+      "L_direct": 15.0,
+      "L_memory": 25.0,
+      "micro_race": 0.02
+    },
+    "parallel_efficiency": 0.6,
+    "default_source_rate_hz": 1000000000.0,
+    "default_sim_time_s": 60.0
+  },
+  "experiments": {
+    "E1": {
+      "configs": [
+        "configs/S_direct.json",
+        "configs/S_memory.json",
+        "configs/M_direct.json",
+        "configs/M_memory.json",
+        "configs/L_direct.json",
+        "configs/L_memory.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "fixed",
+      "threads": [
+        1
+      ],
+      "seeds": [
+        1
+      ],
+      "repetitions": 1,
+      "trace": true
+    },
+    "E2": {
+      "configs": [
+        "configs/generated/M_long.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "fixed",
+      "threads": [
+        1
+      ],
+      "seeds": [
+        1
+      ],
+      "repetitions": 1,
+      "trace": true
+    },
+    "E3": {
+      "configs": [
+        "configs/S_direct.json",
+        "configs/S_memory.json",
+        "configs/M_direct.json",
+        "configs/M_memory.json",
+        "configs/L_direct_15s.json",
+        "configs/L_memory_15s.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        },
+        {
+          "engine": "parallel",
+          "store": "central",
+          "sched": "dynamic"
+        },
+        {
+          "engine": "parallel",
+          "store": "sharded",
+          "sched": "dynamic"
+        },
+        {
+          "engine": "parallel",
+          "store": "globallock",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "strong",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 5
+    },
+    "E4": {
+      "config_globs": [
+        "configs/generated/W*_direct.json",
+        "configs/generated/W*_memory.json"
+      ],
+      "variants": [
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "weak",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 5
+    },
+    "E5": {
+      "configs": [
+        "configs/M_direct.json",
+        "configs/L_direct_15s.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "static-geo"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "static-sa"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "static-oracle"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic-claim"
+        },
+        {
+          "engine": "parallel",
+          "store": "central",
+          "sched": "static-geo"
+        },
+        {
+          "engine": "parallel",
+          "store": "central",
+          "sched": "static-sa"
+        },
+        {
+          "engine": "parallel",
+          "store": "central",
+          "sched": "static-oracle"
+        },
+        {
+          "engine": "parallel",
+          "store": "central",
+          "sched": "dynamic"
+        },
+        {
+          "engine": "parallel",
+          "store": "central",
+          "sched": "dynamic-claim"
+        },
+        {
+          "engine": "parallel",
+          "store": "sharded",
+          "sched": "static-geo"
+        },
+        {
+          "engine": "parallel",
+          "store": "sharded",
+          "sched": "static-sa"
+        },
+        {
+          "engine": "parallel",
+          "store": "sharded",
+          "sched": "static-oracle"
+        },
+        {
+          "engine": "parallel",
+          "store": "sharded",
+          "sched": "dynamic"
+        },
+        {
+          "engine": "parallel",
+          "store": "sharded",
+          "sched": "dynamic-claim"
+        },
+        {
+          "engine": "parallel",
+          "store": "globallock",
+          "sched": "static-geo"
+        },
+        {
+          "engine": "parallel",
+          "store": "globallock",
+          "sched": "static-sa"
+        },
+        {
+          "engine": "parallel",
+          "store": "globallock",
+          "sched": "static-oracle"
+        },
+        {
+          "engine": "parallel",
+          "store": "globallock",
+          "sched": "dynamic"
+        },
+        {
+          "engine": "parallel",
+          "store": "globallock",
+          "sched": "dynamic-claim"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "max",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 5
+    },
+    "E7": {
+      "configs": [
+        "configs/generated/E7_M_direct_R10000000.json",
+        "configs/generated/E7_M_direct_R30000000.json",
+        "configs/generated/E7_M_direct_R100000000.json",
+        "configs/generated/E7_M_direct_R300000000.json",
+        "configs/generated/E7_M_direct_R1000000000.json",
+        "configs/generated/E7_M_direct_R3000000000.json",
+        "configs/generated/E7_M_direct_R10000000000.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "sensitivity",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 5
+    },
+    "E8": {
+      "configs": [
+        "configs/M_direct.json",
+        "configs/M_memory.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "correctness",
+      "threads": [],
+      "seed_range": [
+        1,
+        20
+      ],
+      "repetitions": 1
+    },
+    "E9": {
+      "configs": [
+        "configs/generated/E9_micro_race_tau10.json",
+        "configs/generated/E9_micro_race_tau20.json",
+        "configs/generated/E9_micro_race_tau50.json",
+        "configs/generated/E9_micro_race_tau100.json",
+        "configs/generated/E9_micro_race_tau200.json",
+        "configs/generated/E9_M_memory_tau10.json",
+        "configs/generated/E9_M_memory_tau20.json",
+        "configs/generated/E9_M_memory_tau50.json",
+        "configs/generated/E9_M_memory_tau100.json",
+        "configs/generated/E9_M_memory_tau200.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "naive",
+        "deferred"
+      ],
+      "thread_policy": "max",
+      "threads": [],
+      "seed_range": [
+        1,
+        20
+      ],
+      "repetitions": 1
+    },
+    "E10": {
+      "configs": [
+        "configs/S_memory.json",
+        "configs/M_memory.json",
+        "configs/L_memory_15s.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "strong",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 5
+    },
+    "E11": {
+      "configs": [
+        "configs/M_memory.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "static-geo"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "static-sa"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "static-oracle"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic-claim"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "max",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 5
+    },
+    "E12": {
+      "configs": [
+        "configs/rebuttal/M_direct_R5p9MHz.json",
+        "configs/rebuttal/M_memory_R5p9MHz.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "sensitivity",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 5
+    },
+    "E13": {
+      "config_globs": [
+        "configs/rebuttal/M_direct_slack*.json",
+        "configs/rebuttal/M_direct_period*.json",
+        "configs/rebuttal/L_direct_15s_slack*.json",
+        "configs/rebuttal/L_direct_15s_period*.json"
+      ],
+      "variants": [
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "max",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 5,
+      "configs": [
+        "configs/M_direct.json",
+        "configs/L_direct_15s.json"
+      ]
+    },
+    "E14": {
+      "configs": [
+        "configs/L_direct_15s.json",
+        "configs/L_direct.json",
+        "configs/L_memory.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "max",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 3
+    },
+    "E15": {
+      "configs": [
+        "configs/M_memory.json",
+        "configs/L_memory_15s.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "max",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 5
+    },
+    "E18": {
+      "configs": [
+        "configs/rebuttal/L_direct_600s.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "max",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 1
+    },
+    "E19": {
+      "configs": [
+        "configs/rebuttal/L_memory_600s.json"
+      ],
+      "variants": [
+        {
+          "engine": "serial",
+          "store": "serial",
+          "sched": "none"
+        },
+        {
+          "engine": "parallel",
+          "store": "orderfree",
+          "sched": "dynamic"
+        }
+      ],
+      "obs": [
+        "deferred"
+      ],
+      "thread_policy": "max",
+      "threads": [],
+      "seeds": [
+        1
+      ],
+      "repetitions": 1
+    }
+  }
+}

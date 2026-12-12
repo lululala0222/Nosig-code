@@ -1,0 +1,55 @@
+rank=0 setup_s=2.945256 run begins
+rank=1 setup_s=2.948418 run begins
+Timeout (0:01:00)!
+Thread 0x000077d2c98c3780 (most recent call first):
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/network_management/reservation.py", line 113 in eg_rule_condition
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/resource_management/rule_manager.py", line 182 in is_valid
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/resource_management/resource_manager.py", line 207 in update
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/entanglement_management/entanglement_protocol.py", line 81 in update_resource_manager
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/entanglement_management/generation/generation_base.py", line 162 in _entanglement_fail
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/entanglement_management/generation/barret_kok.py", line 92 in update_memory
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/entanglement_management/generation/generation_base.py", line 119 in start
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/kernel/process.py", line 33 in run
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/psequence/p_timeline.py", line 122 in run
+  File "/home/yiting/Documents/project/nosig-psq/scripts/sequence_snapshot_worker.py", line 161 in main
+  File "/home/yiting/Documents/project/nosig-psq/scripts/sequence_snapshot_worker.py", line 185 in <module>
+Timeout (0:01:00)!
+Thread 0x0000743ac74aa780 (most recent call first):
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/psequence/p_timeline.py", line 91 in run
+  File "/home/yiting/Documents/project/nosig-psq/scripts/sequence_snapshot_worker.py", line 161 in main
+  File "/home/yiting/Documents/project/nosig-psq/scripts/sequence_snapshot_worker.py", line 185 in <module>
+Timeout (0:01:00)!
+Thread 0x000077d2c98c3780 (most recent call first):
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/psequence/p_timeline.py", line 91 in run
+  File "/home/yiting/Documents/project/nosig-psq/scripts/sequence_snapshot_worker.py", line 161 in main
+  File "/home/yiting/Documents/project/nosig-psq/scripts/sequence_snapshot_worker.py", line 185 in <module>
+Timeout (0:01:00)!
+Thread 0x0000743ac74aa780 (most recent call first):
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/resource_management/resource_manager.py", line 196 in update
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/entanglement_management/entanglement_protocol.py", line 81 in update_resource_manager
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/entanglement_management/generation/generation_base.py", line 162 in _entanglement_fail
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/entanglement_management/generation/barret_kok.py", line 92 in update_memory
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/entanglement_management/generation/generation_base.py", line 119 in start
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/kernel/process.py", line 33 in run
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/psequence/p_timeline.py", line 122 in run
+  File "/home/yiting/Documents/project/nosig-psq/scripts/sequence_snapshot_worker.py", line 161 in main
+  File "/home/yiting/Documents/project/nosig-psq/scripts/sequence_snapshot_worker.py", line 185 in <module>
+Timeout (0:01:00)!
+Thread 0x000077d2c98c3780 (most recent call first):
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/sequence/kernel/timeline.py", line ??? in get_entity_by_name
+  File Timeout (0:01:00)!
+Thread 0x0000743ac74aa780 (most recent call first):
+  File "/home/yiting/Documents/project/nosig-p9/third_party/sequence-venv/lib/python3.12/site-packages/psequence/p_timeline.py", line 91 in run
+  File "/home/yiting/Documents/project/nosig-psq/scripts/sequence_snapshot_worker.py", line 161 in main
+  File "/home/yiting/Documents/project/nosig-psq/scripts/sequence_snapshot_worker.py", line 185 in <module>
+
+===================================================================================
+=   BAD TERMINATION OF ONE OF YOUR APPLICATION PROCESSES
+=   PID 31 RUNNING AT yiting
+=   EXIT CODE: 139
+=   CLEANING UP REMAINING PROCESSES
+=   YOU CAN IGNORE THE BELOW CLEANUP MESSAGES
+===================================================================================
+YOUR APPLICATION TERMINATED WITH THE EXIT STRING: Segmentation fault (signal 11)
+This typically refers to a problem with your application.
+Please see the FAQ page for debugging suggestions

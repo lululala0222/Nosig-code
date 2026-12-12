@@ -1,0 +1,8 @@
+config=E16_M_direct_dynamic_600s seed=1
+satellites=528 stations=60 steps=600 step_s=1.000000 sim_time_s=600.000000
+plan_source=fresh plan_setup_s=0.057185
+contacts=1079 boundary_clipped=658
+contact_duration_s: mean=184.695088 max=336.000000 (clipped to simulation interval)
+mean_visible_satellites_per_station=5.535722
+eta_samples=199286 eta_percentiles: p0=0.001556 p5=0.001659 p25=0.002174 p50=0.003249 p75=0.005487 p95=0.010456 p100=0.013223
+lookahead_ns=1834602 lookahead_ms=1.834602

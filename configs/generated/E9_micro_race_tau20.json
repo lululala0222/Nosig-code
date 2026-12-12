@@ -1,0 +1,53 @@
+{
+  "name": "E9_micro_race_tau20",
+  "mode": "memory",
+  "sim_time_s": 5,
+  "constellation": {
+    "planes": 1,
+    "sats_per_plane": 1,
+    "phasing": 0,
+    "altitude_km": 550,
+    "static_ecef": {
+      "lat_deg": 0,
+      "lon_deg": 0
+    }
+  },
+  "ground": {
+    "min_gs_km": 244,
+    "stations": [
+      {
+        "lat_deg": 0,
+        "lon_deg": 0,
+        "region": 0
+      },
+      {
+        "lat_deg": 0,
+        "lon_deg": -2.2,
+        "region": 0
+      },
+      {
+        "lat_deg": 60,
+        "lon_deg": 0,
+        "region": 0
+      },
+      {
+        "lat_deg": 0,
+        "lon_deg": 2.3,
+        "region": 0
+      }
+    ]
+  },
+  "source": {
+    "rate_hz": 160000000.0,
+    "pairs_per_sat": 2
+  },
+  "contact": {
+    "step_s": 5e-05
+  },
+  "station": {
+    "memories": 128,
+    "cutoff_ms": 20.0,
+    "p_swap": 1,
+    "t2_s": 0.005
+  }
+}

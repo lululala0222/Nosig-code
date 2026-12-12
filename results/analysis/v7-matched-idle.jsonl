@@ -1,0 +1,2 @@
+{"context":"matched-memory startup","reason":"1-minute load average 0.75 is not below 0.50","timestamp":"2026-11-30T16:20:55+00:00","type":"wait","wait_seconds":30}
+{"context":"matched-memory startup","reason":"1-minute load average 0.52 is not below 0.50","timestamp":"2026-11-30T16:21:25+00:00","type":"wait","wait_seconds":30}

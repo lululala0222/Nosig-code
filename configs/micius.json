@@ -1,0 +1,44 @@
+{
+  "name": "micius",
+  "mode": "direct",
+  "sim_time_s": 400,
+  "constellation": {
+    "planes": 1,
+    "sats_per_plane": 1,
+    "phasing": 0,
+    "altitude_km": 500,
+    "inclination_deg": 32.035,
+    "explicit": {
+      "raan_deg": 9.715614826448077,
+      "phase_deg": 77.29743010904896,
+      "start_epoch_s": 0
+    }
+  },
+  "ground": {
+    "stations": [
+      {
+        "lat_deg": 37.38,
+        "lon_deg": 97.73,
+        "region": 0
+      },
+      {
+        "lat_deg": 26.69,
+        "lon_deg": 100.03,
+        "region": 0
+      }
+    ],
+    "min_gs_km": 200
+  },
+  "contact": {
+    "step_s": 1,
+    "min_elev_deg": 16.7
+  },
+  "source": {
+    "rate_hz": 5900000.0,
+    "pairs_per_sat": 1
+  },
+  "channel": {
+    "t0": 0.43,
+    "extra_loss_db": 4.63911689738503
+  }
+}

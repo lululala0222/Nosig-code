@@ -1,0 +1,14 @@
+{
+  "event_weighted_mean_bound": 4.176774682316224,
+  "event_weighted_mean_share": 0.27091335715580106,
+  "events": 5556939.0,
+  "expected_bins_or_windows": 10198,
+  "expected_event_count": 5556953,
+  "mean_share": 0.27450213424757786,
+  "mode": "memory",
+  "observed_bins_or_windows": 10198,
+  "observed_event_count": 5556953,
+  "scenario": "C144",
+  "trace_complete": true,
+  "trace_warnings": []
+}

@@ -1,0 +1,11 @@
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Quantum network and circuit simulation.}
+NetSquid and SeQUeNCe model network hardware and protocols~\cite{coopmans2021netsquid,wu2021sequence}; discrete-event models support link-layer protocol validation~\cite{dahlberg2019link} and satellite entanglement distribution studies~\cite{khatri2021spooky}. In contrast, large-scale quantum circuit simulation distributes a large state vector and uses gate reordering to reduce communication~\cite{haner2017petabyte}. \sys parallelizes stochastic network events accessing small, shared quantum states rather than distributing one large state vector.
+
+\textbf{Parallel quantum network simulation.}
+\psq uses local and global state managers across MPI processes and observes that different processes' circuits within a synchronization window act on disjoint qubits~\cite{wu2024parallel}. We formalize the joint distribution preserved under stochastic instrument interleavings, distinguish it from sample equivalence, and specify a separate terminal observation reference. Our shared-memory engine replaces the dedicated service with atomic direct pair access; the same-kernel Central baseline isolates a synchronous access policy rather than reproducing \psq.
+
+\textbf{Shared-state PDES and scheduling.}
+Conservative PDES can exploit positive lookahead for causally safe execution~\cite{chandy1979distributed,nicol1993cost}, whereas optimistic simulation uses rollback~\cite{jefferson1985virtual}. Multicore PDES can reduce process-message overhead using threads~\cite{wang2014multicore}, but shared-memory synchronization itself can introduce contention~\cite{mellor1991synchronization}. General cross-state events can use speculative synchronization~\cite{pellegrini2019cross}; we instead exploit commutation on disjoint qubits to preserve the sequential outcome law without rollback. Unison~\cite{bai2024unison} decouples LPs from cores using load-adaptive scheduling. \sys adopts that principle while preserving quantum ownership and atomic pair updates across worker assignments. UltraStar adapts lookahead to changing satellite topology~\cite{zhou2026ultrastar}; we adapt placement with fixed valid lookahead.

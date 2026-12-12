@@ -1,0 +1,203 @@
+% NoSig：接續 background.tex 的 Methodology；此檔不重複新增 section。
+% 數學式範例
+% 原範本示範 W(n)/S(n)；本研究以 instrument、theorem 和 lookahead 方程取代。
+\subsection{Order-free semantics}
+\label{sec:theory}
+To address C1, we distinguish atomic concurrent-object semantics~\cite{herlihy1990linearizability} from distributional equivalence to timestamp-ordered simulation. Measurement order may change conditional outcome probabilities, even when the joint distribution is unchanged, as Figure~\ref{fig:example}(a) illustrates. We establish distributional equivalence for general joint states, then specialize the implementation to two-qubit pairs and one swapping stage.
+
+% 單欄示例：直接比較兩種執行順序，固定 9pt 圖中文字。
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm,
+ ev/.style={draw,rounded corners=1pt,inner sep=2pt,fill=white},
+ arr/.style={-{Latex[length=1.5mm]},thick}]
+\node[anchor=west,font=\bfseries\small] at (0,1.65) {(a) Physical measurements};
+\fill[blue!8] (0.8,0.18) rectangle (6.75,1.28);
+\node at (3.78,1.10) {Same window $[L,2L)$};
+\node[anchor=east] at (0.77,0.80) {LP $A$};
+\node[anchor=east] at (0.77,0.30) {LP $C$};
+\draw[gray] (0.85,0.80)--(6.7,0.80);
+\draw[gray] (0.85,0.30)--(6.7,0.30);
+% 將時間直接寫入事件標籤，避免 9pt 字體下與相鄰 LP 時間線重疊。
+\node[ev,fill=green!12] at (2.6,0.80) {$M_A$ at $1.2L$};
+\node[ev,fill=green!12] at (5.0,0.30) {$M_C$ at $1.6L$};
+\node[anchor=north west,align=left] at (0,-0.30) {
+$U_A<1/2<U_C$: $A\to C:00$, $C\to A:11$.\\
+Both orders: $\Pr(00)=\Pr(11)=1/2$.};
+\node[anchor=west,font=\bfseries\small] at (0,-1.28) {(b) Live joint-state diagnostic};
+\fill[yellow!16] (0.8,-2.57) rectangle (6.75,-1.47);
+\node at (3.78,-1.65) {Same window $[W,W+L)$};
+\node[anchor=east] at (0.77,-1.99) {LP $A$};
+\node[anchor=east] at (0.77,-2.48) {LP $C$};
+\draw[gray] (0.85,-1.99)--(6.7,-1.99);
+\draw[gray] (0.85,-2.48)--(6.7,-2.48);
+\node[ev,fill=red!12] at (2.6,-1.99) {Discard};
+\node[ev,fill=green!12] at (5.0,-2.48) {Read $F$};
+% 以短標籤避免示意圖超出原始欄寬；caption 說明 wall-clock reordering。
+\node[anchor=north west,align=left] at (0,-2.75) {
+Timestamp order: discard $\to$ read, $F=1/4$.\\
+Legal order: read $\to$ discard, $F$ may be larger.};
+\end{tikzpicture}
+\caption{Two consequences of within-window reordering. (a) A corrected ideal Bell pair is measured in the $Z$ basis. Fixed local draws can change the sample, not its law. (b) An earlier cutoff and later delivery-time read may execute in reverse order. Atomicity alone cannot preserve that diagnostic.}
+\label{fig:example}
+\Description{Two timeline panels contrast physical Bell measurements with a joint-state diagnostic. Reversing measurements changes a fixed sample but preserves its distribution. Reversing a cutoff and read may change fidelity.}
+\end{figure}
+
+\subsubsection{Execution model}
+Each LP has a private classical state, event queue and independent stream of uniform draws. An event handler performs ordered classical steps, consumes local randomness or applies atomic quantum instruments $\{\mathcal I_k\}$ on owned qubits. The outcome maps are completely positive and sum to a trace-preserving channel; outcome $k$ has probability $\operatorname{tr}\mathcal I_k(\rho)$ and conditional state $\mathcal I_k(\rho)/\operatorname{tr}\mathcal I_k(\rho)$ when positive~\cite{nielsen_chuang}. A step may enqueue local events or append remote messages. The LP history records logical event keys, payloads, outcomes and outgoing messages in LP-local order; identities are independent of worker assignment and exclude physical allocation addresses. The final state is conditioned on the recorded outcomes.
+
+\begin{definition}[Ownership and communication]
+\label{def:ownership}
+\textbf{O1 (Exclusive ownership).} Each live qubit has one designated owner; only that LP may operate on it. 
+\textbf{O2 (Positive lookahead).} All inter-LP traffic, including classical control and qubit transfers, has delay at least $L>0$. The sender ceases operating on a qubit when sending it; the receiver acquires ownership on arrival. Neither operates on it in transit.
+\textbf{O3 (Local information).} Decisions use only LP-local state, private randomness, local instrument outcomes and delivered messages, not live joint-state reads.
+\end{definition}
+
+\begin{definition}[Admissible execution]
+Assume a finite horizon, finitely many windows and a finite bound on local steps per window over reachable continuations. Each LP processes all events in a window, including newly generated local events, in a prescribed logical order (timestamp, source LP and source sequence number). Handlers preserve that order and never enqueue before the local execution frontier. A scheduler chooses enabled LP steps using past history without inspecting unused draws or anticipating unfinished instrument outcomes. All LP work completes before remote messages enter the next-window queues, ordered by logical event key.
+\end{definition}
+% Verified for the evaluated model: strict positive delay on generated self events,
+% identical tie-breaks, and photon and fiber delays bounded by L. The audit report
+% records the code paths and schedule-independent event and pair IDs.
+
+\begin{lemma}[Disjoint supports]
+\label{lem:disjoint}
+Within one conservative window, distinct LPs cannot operate on the same qubit.
+\end{lemma}
+\begin{proof}
+A transfer sent at $t\in[W,W+L)$ cannot be received before $t+L\ge W+L$; an arrival in the window must have been sent earlier. Exclusive ownership and the transit rule exclude operations by a second LP in either case.
+\end{proof}
+
+\begin{lemma}[Commutation of enabled local steps]
+\label{lem:commute}
+Exchanging two enabled steps of distinct LPs preserves the joint law of their labeled records and resulting conditional state.
+\end{lemma}
+\begin{proof}
+Each LP uses its own state, queue, stream and outbox. By O2--O3 neither step can enable or disable the other's local step through a message or remote-state read. For outcome maps $\mathcal A_a$ and $\mathcal B_b$, Lemma~\ref{lem:disjoint} yields disjoint supports, with both compositions acting as $\mathcal A_a\otimes\mathcal B_b$ (identity elsewhere). Both orders therefore yield
+\[
+p(a,b)=\operatorname{tr}[(\mathcal A_a\otimes\mathcal B_b)(\rho)]
+\]
+and, when $p(a,b)>0$, the same normalized conditional state. Independent private draws realize these probabilities in either order.
+\end{proof}
+
+\begin{theorem}[Distributional equivalence]
+\label{thm:main}
+Under O1--O3, every admissible windowed execution has the same joint distribution of LP histories and final physical state as sequential execution.
+\end{theorem}
+\begin{proof}
+Fix a reachable configuration and induct on a bound on the remaining steps of its window. At completion there is no choice. If distinct LPs $i,j$ are enabled, each remains enabled after the other's step. By induction, after $i$ the continuation can choose $j$ next without changing the terminal law, and conversely after $j$. Lemma~\ref{lem:commute} equates the laws after these prefixes, including labeled records and conditional states. Induction equates their remaining continuations. All next-step choices thus have the same terminal law, including mixtures based on past history. Delivery by logical event key preserves the next-window law; induction over windows finishes the argument. Global timestamp order with ties respecting the LP-local order is admissible by O2.
+\end{proof}
+
+\begin{corollary}[Worker placement]
+\label{cor:unpin}
+Exclusive LP execution, atomic instruments and worker-independent logical operations and identities permit LP reassignment and either cross-LP atomic serialization order within a window without changing the theorem's law.
+\end{corollary}
+
+\textbf{Worked example.} In Figure~\ref{fig:example}(a), LPs $A$ and $C$ own the two halves of one corrected Bell pair $\rho=\lvert\Phi^+\rangle\langle\Phi^+\rvert$ and measure them in the $Z$ basis within one window. Ownership makes the two instruments act on different tensor factors, $P_a\otimes I$ and $I\otimes P_c$, which commute. If $A$ runs first, $\Pr(a)=\tfrac12$ and $C$ then sees $\Pr(c\mid a)=[c=a]$; if $C$ runs first, the roles swap. Both orders give $\Pr(a,c)=\operatorname{tr}[(P_a\otimes P_c)\rho]$, that is $\Pr(00)=\Pr(11)=\tfrac12$. With fixed draws $U_A<\tfrac12<U_C$, however, the order decides whether the sample is $00$ or $11$. The theorem generalizes this step: any two enabled LPs act on disjoint qubits (Lemma~\ref{lem:disjoint}), so swapping adjacent steps preserves the joint law, and induction over each window extends the swap to whole executions.
+
+\textbf{Sample equivalence.} Distributional equivalence does not imply identical trajectories with fixed LP streams (Figure~\ref{fig:example}(a)). Identical samples are guaranteed if the joint state factors into independent groups throughout each window and each group, including factors joined by an instrument, is accessed by at most one LP. With identical per-LP draws and deterministic local arithmetic, other groups cannot change a local outcome probability; induction couples each LP's successive draws.
+
+\subsubsection{Diagnostic observations}
+\label{sec:observations}
+A live joint-state read is not a local instrument. In the delivery-time policy, the first delivery copies the pair matrix, advances active remote memory noise to the delivery timestamp and applies the pending frame to the copy. Its sequential reference uses global event order. A cutoff on the other endpoint replaces its qubit by $I/2$, giving $F=1/4$ regardless of the partner marginal. The later delivery read may execute earlier in the same window and observe a larger value (Figure~\ref{fig:example}(b)). Neither observation drives protocol decisions.
+
+\textbf{Terminal reference.}
+An endpoint retires upon consuming measurement or discard, after local noise up to its retirement time. The sequential reference evaluates $F_{\rm term}=\langle\Phi^+|\widetilde\rho|\Phi^+\rangle$ upon second retirement for finalized pairs with at least one delivered endpoint. The retained matrix $\widetilde\rho$ includes local channels, frame corrections and discards, but excludes consuming projections. No physical operation targets retired endpoints; unfinished pairs at the horizon are excluded. This is a distinct metric, not an unbiased estimate of delivery-time fidelity.
+
+\textbf{Deferred projection.}
+Record each consuming measurement's basis and sampled bit separately from the detector bit. If $P_a,Q_b$ are the projectors of the first and second endpoint, the second samples
+\[
+p(b\mid a)=\frac{\operatorname{tr}[(P_a\otimes Q_b)\widetilde\rho]}
+{\operatorname{tr}[(P_a\otimes I)\widetilde\rho]}.
+\]
+Subsequent local channels on the second endpoint commute with the first projection, retaining the physical outcome law and the matrix for the diagnostic. Materialize any needed recorded projection before a BSM. In the one-stage protocol consuming measurements of delivered outer qubits follow the hub outcome message; a discarded correcting endpoint is maximally mixed and invariant under the residual Pauli frame.
+
+\begin{proposition}[Terminal observation]
+\label{prop:defer}
+Under O1--O3 and the retirement contract, barrier evaluation of finalized pairs preserves the joint distribution of terminal observations of the sequential reference.
+\end{proposition}
+\begin{proof}
+Condition on the hub's labeled outcome and local physical-operation records. The retained matrix follows from the delivered pair and ordered local channels, corrections and discards, omitting consuming projections. Maps on opposite endpoints commute; the records are complete and immutable after both endpoints retire. Thus the barrier evaluates the same function of the records as the sequential reference; their joint law agrees by Theorem~\ref{thm:main}.
+\end{proof}
+% The implementation audit covers one-stage lineage, postponed consuming projections,
+% Pauli correction and diagnostic evaluation after the last endpoint retires.
+
+\subsection{Quantum state management}
+\label{sec:store}
+\textbf{Local access.}
+For C1, workers access pair objects directly rather than through a service. Each object stores a $4\times4$ complex density matrix, endpoint records, spinlock and forwarding information. Workers lock the referenced pair and follow forwarding handles, unlocking before retry; on the live object they check ownership in debug builds, apply pending local decoherence, sample outcomes and update state within the same critical section. Independent pairs can execute concurrently. Each LP has a seeded xoshiro256++ stream, consuming one uniform draw per measurement or successful BSM irrespective of outcome probabilities; bases, detector noise and swap success use separate draws. This aligns control-stream consumption for the evaluated protocols, not necessarily sampled outcomes.
+
+\textbf{Atomic swapping.}
+A hub resolves two input handles, locks candidates in address order, validates both against forwarding, and releases and retries on failure. With both locks held it performs BSM, initializes the successor and publishes both forwarding links (Figure~\ref{fig:swap}); an endpoint sees the input or the initialized output, not a partially published swap. Common lock order avoids circular waiting between these transactions. The successor inherits outer-endpoint memory timestamps; exponential local depolarization composes in time and commutes with the hub instrument, permitting lazy local updates~\cite{coopmans2021netsquid}.
+
+% 單欄 BSM 示意圖：保留鎖、forwarding 與 successor 標籤的可讀性。
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,
+  q/.style={circle,draw,fill=white,inner sep=1.8pt},
+  pair/.style={draw,rounded corners=2pt,inner sep=4pt,fill=blue!5},
+  arr/.style={-{Latex[length=1.8mm]},thick}]
+\node[q] (a) at (0.1,0) {$A$};
+\node[q] (b1) at (1.5,0) {$B_1$};
+\node[q] (b2) at (3.4,0) {$B_2$};
+\node[q] (c) at (4.8,0) {$C$};
+\begin{scope}[on background layer]
+\node[pair,fit=(a)(b1)] (p) {};
+\node[pair,fit=(b2)(c)] (r) {};
+\end{scope}
+\draw[thick] (a)--(b1);
+\draw[thick] (b2)--(c);
+\node[anchor=south] at (p.north) {Input 1 + lock};
+\node[anchor=south] at (r.north) {Input 2 + lock};
+\draw[thick,red!65!black] (b1.south) -- ++(0,-0.35) -| (b2.south);
+\node[font=\small,fill=white,inner sep=1pt] at (2.45,-0.35) {BSM};
+\node[q] (aa) at (0.5,-1.75) {$A$};
+\node[q] (cc) at (4.4,-1.75) {$C$};
+\begin{scope}[on background layer]
+\node[pair,fill=green!10,fit=(aa)(cc)] (out) {};
+\end{scope}
+\draw[very thick] (aa)--(cc);
+\draw[arr,densely dashed] (p.south west) to[out=-95,in=140] (out.north west);
+\draw[arr,densely dashed] (r.south east) to[out=-85,in=40] (out.north east);
+\node[font=\small] at (2.45,-1.0) {Initialize, then forward};
+\node[anchor=north] at (out.south) {Successor pair + lock};
+\end{tikzpicture}
+\caption{Atomic swapping locks both inputs, initializes the successor and publishes both forwarding links before unlocking. Outer qubits retain their LP owners.}
+\label{fig:swap}
+\Description{Two input pairs share a hub that performs a Bell measurement. Both input objects forward to an initialized outer pair. Both input locks protect the transition.}
+\end{figure}
+
+\textbf{Retirement and reclamation.}
+Forwarded inputs remain allocated with their result. Second retirement queues the root for diagnostic evaluation and reclamation after the execution barrier. An in-transit photon cannot retire before arrival. Cutoff events identify slots and generations, and swap messages identify pair IDs, protecting the one-stage protocol from stale accesses. These lifecycle mechanisms are implementation-specific; the theorem alone does not establish arbitrary multistage pair-store correctness.
+
+\subsection{Communication and synchronization}
+\label{sec:engine}
+\sys uses a two-barrier conservative kernel~\cite{wu2024parallel,bai2024unison}. The fixed lookahead for direct mode is the altitude light-travel time rounded down to integer nanoseconds ($\approx1.83$\,ms); memory mode also accounts for fiber messages, using the bound from minimum station spacing ($\approx0.98$\,ms). An atomic claim grants one worker exclusive execution of an LP for the window, regardless of the assigned exchange worker $p(\ell)$. Local events enter the LP queue directly; remote events accumulate in the executing worker's outboxes indexed by destination exchange worker.
+
+% Algorithm 使用自訂 float 獨立編號；small 只適用這個表格內的演算法內容。
+\begin{algorithm}[t]
+\caption{One worker $w$ in a conservative window}
+\label{alg:engine}
+\small
+\begin{tabular}{@{}r@{\quad}p{.87\columnwidth}@{}}
+1 & \textbf{while} $\ell\gets\textsc{ClaimLP}()$ \textbf{do} \\
+2 & \quad\textbf{while} $\ell.\mathit{queue}.\mathit{min}<\min(W+L,\mathit{horizon})$ \\
+3 & \qquad Handle next event of $\ell$; enqueue local events. \\
+4 & \qquad Append remote event for $m$ to $\mathit{out}_w[p(m)]$. \\
+5 & \textsc{Barrier}() \\
+6 & \textbf{for each} worker $v$: drain $\mathit{out}_v[w]$ into destination queues; clear buffer. \\
+7 & Evaluate finalized pairs assigned to $w$. \\
+8 & $m_w\gets\min_{\ell:p(\ell)=w}\ell.\mathit{queue}.\mathit{min}$ \\
+9 & \textsc{BarrierReduceAndReassign}$(m_w)$ \\
+\end{tabular}
+\end{algorithm}
+
+Algorithm~\ref{alg:engine} separates execution and exchange. After the first barrier only $p(\ell)$ inserts remote events into LP $\ell$'s queue; workers also evaluate queued finalized pairs. The second barrier reduces local minima to the next $W$ and may reassign LPs. Empty queues or partitions contribute infinity; the global minimum reaching the horizon terminates execution. Phase exclusivity avoids queue locks; claims, pair locks and window barriers enforce distinct LP, state and message constraints.
+
+\subsection{Load-adaptive scheduling}
+\label{sec:sched}
+To address C2, \sys adapts worker assignments, not LP identities or qubit ownership, using periodic reassignment and within-window stealing. A longest-processing-time-first heuristic~\cite{graham1969bounds} inspired by Unison~\cite{bai2024unison} runs every $\lceil\log_2 n\rceil$ windows by default. Let $c_\ell$ be LP $\ell$'s preceding-period event count and $b_w$ worker $w$'s accumulated predicted load ($P$ workers). Visit nonzero-load LPs by decreasing $c_\ell$ (ID tie-break); assign each to the least-loaded worker $w_{\min}$ unless its previous worker $w_{\rm old}$ satisfies
+\[
+b_{w_{\rm old}}-b_{w_{\min}}\le0.02\sum_\ell c_\ell/P.
+\]
+Zero-load LPs stay assigned; worker IDs break ties. This rule limits unnecessary moves. Workers claim from their designated lists in chunks, then steal unclaimed LPs, following the work-stealing principle~\cite{blumofe1999work}. The shared-cursor Claim comparison uses one cursor with recent-event-count ordering at the same reassignment period. Neither policy splits an individual LP; event counts approximate, rather than equal, execution cost. Both preserve Corollary~\ref{cor:unpin}'s requirements if logical operations are unchanged.

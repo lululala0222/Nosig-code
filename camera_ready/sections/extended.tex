@@ -1,0 +1,96 @@
+%% Extended results. Printed as an appendix of main.tex (\appendixtrue) or as the separate
+%% supplementary PDF (supplementary.tex). Every number comes from a generated macro or table.
+\section{Extended Results}
+\label{app:extended}
+
+These results respond to the reviews of the submitted paper. Unless stated otherwise, they come from a single campaign on the paper's host under the same idle-host protocol (Release build, seed~1, five repetitions per point). Speedup is the ratio of mean Serial to mean parallel wall time, and bracketed ranges vary only the parallel time. Within each of \crCountGroups{} workload groups (same scenario, seed and horizon), all runs reported identical event, pair, delivery and discard counts, including the Serial runs in the \crCountSerialGroups{} groups that have them. Two exceptions: the Parallel SeQUeNCe comparison reports medians and measures its speedup against its own one-rank run, and the frozen-plan accuracy study ran on a development host because it reports counts, not times.
+
+\subsection{Which experiment supports each result}
+\label{app:cohorts}
+The paper reports results from several separately timed cohorts. Each cohort has its own Serial reference, so a configuration measured in two cohorts can show slightly different speedups (for example, C1584 direct at 16 cores). Table~\ref{tab:cohorts} lists the source of each result.
+
+\begin{table*}[!t]
+\centering
+\caption{Source of each reported result. Runs count repetitions per point; every Serial reference comes from the same cohort and host as the result.}
+\label{tab:cohorts}
+\small
+\input{generated/tab_cr_cohorts}
+\end{table*}
+
+\subsection{Memory-mode placement}
+\label{app:sched}
+The submitted factorial (Table~\ref{tab:ablation}) covers direct mode only. Table~\ref{tab:cr-sched} fixes the Order-free store on C528 memory and varies only the placement policy. As in direct mode, Sticky is fastest and every static placement, including the pilot-informed Oracle, is slower.
+
+\begin{table}[!h]
+\centering
+\caption{C528 memory, 60\,s, Order-free store, 16 workers: speedup over Serial [observed range].}
+\label{tab:cr-sched}
+\small
+\setlength{\tabcolsep}{3pt}
+\input{generated/tab_cr_sched}
+\end{table}
+
+\subsection{Sticky parameters}
+\label{app:sticky}
+We set the slack threshold (2\%) and the reassignment period ($\lceil\log_2 n\rceil$ rounds) once and did not tune them. Table~\ref{tab:cr-sticky} reports the change in mean wall time when one parameter differs from its default. Slack has little effect; reassigning every round is clearly slower, likely because each reassignment moves LPs away from warm caches. With the defaults, Sticky reassigns \crReassignmentsL{} times in a C1584 run and moves \crMovedLPsL{} LPs each time on average (\crReassignmentsM{} and \crMovedLPsM{} on C528).
+
+\begin{table}[!h]
+\centering
+\caption{Wall-time change of Order-free + Sticky versus the default parameters, direct mode, 16 workers (C528 60\,s; C1584 15\,s).}
+\label{tab:cr-sticky}
+\small
+\input{generated/tab_cr_sticky}
+\end{table}
+
+\subsection{Longer horizons and topology change}
+\label{app:horizon}
+The C1584 timing runs use 15\,s so that the slowest baselines (Sharded and Global lock) complete within the experiment budget; C144 and C528 use their full horizons. The 600\,s trace in the placement study is a separate C528 workload, and Sticky uses only counts collected during the run. Table~\ref{tab:cr-horizon} shows that the 15\,s window already contains hundreds of contact starts and ends, and that NoSig keeps its speedup at 60\,s and 600\,s.
+
+\begin{table}[!h]
+\centering
+\caption{C1584 at three horizons, 16 workers. Contact changes count contact starts and ends; visible-set changes count the times a satellite's set of visible stations changes (summed over satellites).}
+\label{tab:cr-horizon}
+\small
+\setlength{\tabcolsep}{3pt}
+\input{generated/tab_cr_horizon}
+\end{table}
+
+\subsection{Calibration-rate source}
+\label{app:lowrate}
+At the fitted 5.9\,MHz source rate, a C528 window holds only \crLowRateEventsPerWindowDirect{} events, and every window still pays two barriers. NoSig is then slower than Serial (Table~\ref{tab:cr-lowrate}). The intensity sweep in Section~\ref{sec:eval-sens} shows parallel execution paying off once windows hold enough events; larger constellations at this rate were not measured.
+
+\begin{table}[!h]
+\centering
+\caption{C528 at 5.9\,MHz: NoSig speedup over Serial.}
+\label{tab:cr-lowrate}
+\small
+\input{generated/tab_cr_lowrate}
+\end{table}
+
+\subsection{Parallel SeQUeNCe on a satellite snapshot}
+\label{app:psq}
+Parallel SeQUeNCe~\cite{wu2024parallel} has no orbit or time-varying-link model, uses its own photon-level router and heralding protocols, and is implemented in Python with a C++ state manager. A wall-time comparison therefore mixes language, event granularity, protocols and state access, which is why the paper isolates state access with Central. To compare the simulators directly, we exported C144's $t{=}0$ geometry and source pairing into its native router stack (pinned commit, C++ ket manager, round-robin rank assignment) and ran it on the same 16 physical cores, with the native ranks and the manager sharing the core budget. NoSig runs the same scenario with the moving constellation. Table~\ref{tab:cr-psq} lists the wall times. In memory mode Parallel SeQUeNCe takes \PSQCOneFourFourMemorySequenceOneWallSeconds\,s on one rank and \PSQCOneFourFourMemorySequenceSixteenWallSeconds\,s on 16 (\PSQCOneFourFourMemorySequenceSixteenSpeedup$\times$). Its nodes are pinned to ranks while the work sits on a few active satellite chains: with 16 ranks the busiest rank executes \psqBusiestRankPctSixteen\% of all events and \psqIdleRanksSixteen{} ranks execute none. Within these horizons its heralded protocol completes almost no end-to-end pair at satellite link loss, so its outputs cannot be compared with NoSig's; the events differ in definition and granularity, so event rates are not compared either.
+
+\begin{table}[!h]
+\centering
+\caption{C144 $t{=}0$ snapshot: wall time (s). Direct mode simulates \PSQHorizonSeconds\,s (three runs, median); memory mode 0.25\,s (one run). NoSig 1 is its Serial engine; Par.\ SeQUeNCe = Parallel SeQUeNCe, whose speedups are relative to its own one-rank run.}
+\label{tab:cr-psq}
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Workers/ranks & 1 & 2 & 4 & 8 & 16 \\
+\midrule
+NoSig, direct & \PSQCOneFourFourDirectDynamicSerialWallSeconds & \PSQCOneFourFourDirectDynamicTwoWallSeconds & \PSQCOneFourFourDirectDynamicFourWallSeconds & \PSQCOneFourFourDirectDynamicEightWallSeconds & \PSQCOneFourFourDirectDynamicSixteenWallSeconds \\
+Par.\ SeQUeNCe, direct & \PSQCOneFourFourDirectSequenceOneWallSeconds & \PSQCOneFourFourDirectSequenceTwoWallSeconds & \PSQCOneFourFourDirectSequenceFourWallSeconds & \PSQCOneFourFourDirectSequenceEightWallSeconds & \PSQCOneFourFourDirectSequenceSixteenWallSeconds \\
+NoSig, memory & \PSQCOneFourFourMemoryDynamicSerialWallSeconds & \PSQCOneFourFourMemoryDynamicTwoWallSeconds & \PSQCOneFourFourMemoryDynamicFourWallSeconds & \PSQCOneFourFourMemoryDynamicEightWallSeconds & \PSQCOneFourFourMemoryDynamicSixteenWallSeconds \\
+Par.\ SeQUeNCe, memory & \PSQCOneFourFourMemorySequenceOneWallSeconds & \PSQCOneFourFourMemorySequenceTwoWallSeconds & \PSQCOneFourFourMemorySequenceFourWallSeconds & \PSQCOneFourFourMemorySequenceEightWallSeconds & \PSQCOneFourFourMemorySequenceSixteenWallSeconds \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{What a snapshot misses.} To measure the accuracy cost of a fixed topology without comparing different simulators, we run NoSig itself with its contact plan frozen at $t{=}0$ (geometry and source pairing sampled once). On C528 over 600\,s, the frozen plan misattributes \frozenLoadMovedDirect\% (direct) and \frozenLoadMovedMemory\% (memory) of the station load (half the $L_1$ distance between normalized per-station loads), leaves up to \frozenUnservedMemory{} stations unserved and overcounts delivered memory-mode pairs by \frozenDeliveredErrMemory\%. The error is already present after the first minute because the source pairing never changes.
+
+\subsection{Lock acquisitions}
+\label{app:locks}
+On C1584 direct with 16 workers, lock acquisition accounts for \orderfreeLockWaitPct\% of NoSig's worker time, yet only \orderfreeContendedPct\% of acquisitions find the lock already held. The cost is therefore not waiting for hot pairs; moving lock and pair-state cache lines between cores is a plausible cause, which the counts alone do not identify.

@@ -1,0 +1,9 @@
+// Generated from src/core/build_info.cpp.in at configure time. Do not edit.
+#include "core/build_info.hpp"
+
+namespace nosig {
+const char* const kCompiler = "@CMAKE_CXX_COMPILER_ID@ @CMAKE_CXX_COMPILER_VERSION@";
+const char* const kCompilerFlags = "@NOSIG_COMPILER_FLAGS@";
+const char* const kBuildType = "@CMAKE_BUILD_TYPE@";
+const bool kTsan = @NOSIG_TSAN_BOOL@;
+}  // namespace nosig

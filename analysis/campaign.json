@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "label": "FINAL CAMPAIGN",
+  "physical_cores": 16,
+  "experiments": {
+    "E0": {"hostname": "gpu4", "git_hashes": [], "sequence_git_hashes": ["c976ce809b46b045e747ace68e8bca96783088db"]},
+    "E1": {"hostname": "yiting", "git_hashes": ["71c13f46ba5776bcbcaf306375c176c393a6ba68"]},
+    "E2": {"hostname": "yiting", "git_hashes": ["71c13f46ba5776bcbcaf306375c176c393a6ba68"]},
+    "E3": {"hostname": "gpu4", "git_hashes": ["3d9dd3ed47c27525b0d46cdde14eed18b1c9fe7e"]},
+    "E4": {"hostname": "gpu4", "git_hashes": ["e3ac7164c5a1a18d21937a7e111376d9cbd6379c"]},
+    "E5": {"hostname": "gpu4", "git_hashes": ["3d9dd3ed47c27525b0d46cdde14eed18b1c9fe7e"]},
+    "E6": {"hostname": "gpu4", "git_hashes": ["3d9dd3ed47c27525b0d46cdde14eed18b1c9fe7e"], "derived_from": "E5"},
+    "E7": {"hostname": "gpu4", "git_hashes": ["3d9dd3ed47c27525b0d46cdde14eed18b1c9fe7e"]},
+    "E8": {"hostname": "gpu4", "git_hashes": ["3d9dd3ed47c27525b0d46cdde14eed18b1c9fe7e"]},
+    "E9": {"hostname": "gpu4", "git_hashes": ["e3ac7164c5a1a18d21937a7e111376d9cbd6379c"]},
+    "MICIUS": {"hostname": "yiting", "git_hashes": ["71c13f46ba5776bcbcaf306375c176c393a6ba68"]},
+    "E10": {"directory": "e10", "hostname": "gpu4", "git_hashes": ["81aadce"]},
+    "E11": {"directory": "e11", "hostname": "gpu4", "git_hashes": ["81aadce"]},
+    "E12": {"directory": "e12", "hostname": "gpu4", "git_hashes": ["81aadce"]},
+    "E13": {"directory": "e13", "hostname": "gpu4", "git_hashes": ["81aadce"]},
+    "E14": {"directory": "e14", "hostname": "gpu4", "git_hashes": ["81aadce"]},
+    "E15": {"directory": "e15", "hostname": "gpu4", "git_hashes": ["81aadce"]},
+    "E18": {"directory": "e18", "hostname": "gpu4", "git_hashes": ["81aadce"]},
+    "E19": {"directory": "e19", "hostname": "gpu4", "git_hashes": ["81aadce"]},
+    "E17": {"hostname": "gpu4", "note": "PSQ per-rank load file prefix; campaign e17-memory on ws2, e17-memory-<host> elsewhere"}
+  }
+}

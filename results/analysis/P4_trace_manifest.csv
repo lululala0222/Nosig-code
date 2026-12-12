@@ -1,0 +1,7 @@
+scenario,mode,seed,rep,max_ops_time_s,sim_time_s,lookahead_ns,ops_compressed_bytes,events,compiler,config_hash,source_config
+C144,direct,1,1,10.0,10.0,1834602,34236168,3857301,GNU 15.2.0,65e85ba752149be1,configs/S_direct.json
+C144,memory,1,1,10.0,10.0,980678,44640613,5556953,GNU 15.2.0,4ee82aae7da9ba52,configs/S_memory.json
+C528,direct,1,1,3.0,3.0,1834602,186712055,18497141,GNU 15.2.0,3de33eb3196641a9,configs/M_direct.json
+C528,memory,1,1,2.8,2.8,980678,281745333,31638713,GNU 15.2.0,cb903e283cae6e92,configs/M_memory.json
+C1584,direct,1,1,1.0,1.0,1834602,261204737,22455215,GNU 15.2.0,b6d7eb7d3f6de92f,configs/L_direct.json
+C1584,memory,1,1,0.5,0.5,980678,198217518,19690989,GNU 15.2.0,9eed7c433713f182,configs/L_memory.json

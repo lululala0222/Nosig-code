@@ -1,0 +1,227 @@
+%% ======================================================================
+%%  PPoPP Paper Template (ACM SIGPLAN, acmart sigplan, 10pt, two-column)
+%%  Based on acmart v2.20 (2026/08/16)
+%%
+%%  使用方式請見 README.md
+%%  PPoPP 規範重點：
+%%    * acmart + sigplan 選項 + 10pt 字級（雙欄）
+%%    * 正文（含圖表）最多 10 頁，參考文獻不計頁數、不限長度
+%%    * 雙盲審查：不得出現作者姓名、單位；引用自己的研究請用第三人稱
+%%    * 不可附 appendix（補充資料另以 PDF/ZIP 上傳）
+%%    * 不可調整版面（vspace、邊界、行距、欄距等）
+%%    * 圖說（caption）字級 >= 9pt；圖表內文字 >= 8pt
+%%    * 參考文獻需列出所有作者（不可 et al.）、年份與出版處
+%% ======================================================================
+
+%% ---------------- 模式切換：只需改這一行 ----------------
+%%   true  = 投稿版（匿名、無行號、有頁碼、不印 CCS/ACM Reference）
+%%   false = Camera-ready 最終版（錄取後使用）
+\newif\ifsubmission
+%\submissiontrue
+\submissionfalse
+%% --------------------------------------------------------
+
+\ifsubmission
+  %% 投稿版：不加 review 選項，避免頁邊行號觸發 HotCRP 格式檢查
+  %% v14：啟用 acmart 原生 pbalance，僅自動平衡最後一頁雙欄。
+  %% 不增加引用以填滿空白，也不調整頁邊界、行距、欄距或字級。
+  \documentclass[sigplan,10pt,anonymous,pbalance]{acmart}
+  \settopmatter{printfolios=true,printccs=false,printacmref=false}
+\else
+  %% Camera-ready：ACM 寄來的 rights 資訊請填在下方
+  %% v14：camera-ready 同樣使用 acmart 原生末頁雙欄平衡。
+  \documentclass[sigplan,10pt,pbalance]{acmart}
+  %% Course camera-ready: no ACM rights block, CCS concepts or ACM reference format.
+  \settopmatter{printfolios=true,printccs=false,printacmref=false}
+\fi
+
+%% ---------------- Extended material: one switch ----------------
+%%   \appendixtrue  = print sections/extended.tex as an appendix after the references
+%%   \appendixfalse = omit it here; compile supplementary.tex for a separate PDF
+\newif\ifappendix
+\appendixfalse
+%\appendixtrue
+
+%% ---------------- 會議資訊 ----------------
+%% 投稿時保持預設即可；錄取後依 ACM rights 確認信修改
+\acmConference[PPoPP '27]{The 32nd ACM SIGPLAN Annual Symposium on
+  Principles and Practice of Parallel Programming}{March 20--24, 2027}
+  {Salt Lake City, UT, USA}
+\acmYear{2027}
+
+\ifsubmission
+  \setcopyright{none}
+  \acmISBN{}
+  \acmDOI{}
+\else
+  %% Course camera-ready: no ACM copyright, ISBN or DOI.
+  \setcopyright{none}
+  \acmISBN{}
+  \acmDOI{}
+\fi
+
+%% ---------------- 常用套件 ----------------
+%% acmart 已載入 graphicx, xcolor, hyperref, amsmath 等，勿重複設定版面
+\usepackage{booktabs}     % 正式表格（\toprule \midrule \bottomrule）
+\usepackage{subcaption}   % 子圖
+\usepackage{listings}     % 程式碼
+\usepackage{xspace}
+
+%% NoSig 新增功能套件（不調整頁邊界、欄距、行距或字級）：
+%% tikz：以向量圖描繪 LP decomposition、量子操作時序與 atomic swapping。
+\usepackage{tikz}
+%% 下列 libraries 支援圖中的箭頭、相對位置、座標運算、分組和背景層。
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,decorations.pathreplacing}
+%% float：建立 Algorithm 浮動環境，讓同步程序能獨立編號並引用。
+\usepackage{float}
+\floatstyle{ruled}
+\newfloat{algorithm}{tbp}{loa}
+\floatname{algorithm}{Algorithm}
+%% placeins：在 References 前收束實驗圖表，避免 Table 4 跑到 References 中。
+%% 只控制浮動物件的順序，不改 ACM 的版面參數。
+\usepackage{placeins}
+
+\graphicspath{{figures/}}
+%% 保留範本 figures/ 路徑；NoSig 實驗向量圖由 audit 腳本產生於 generated/，
+%% 各 includegraphics 明寫路徑以免和模板示例 speedup.pdf 混淆。
+
+\lstset{
+  basicstyle=\ttfamily\small,   % 程式碼不要小於 8pt
+  columns=fullflexible,
+  keepspaces=true,
+  numbers=left,
+  numberstyle=\scriptsize,
+  frame=tb,
+  captionpos=b,
+}
+
+%% 自訂巨集
+\newcommand{\sys}{\textsc{NoSig}\xspace}   % 你的系統名稱
+%% NoSig：統一論文中的 baseline 與數學符號，不改正文排版。
+\newcommand{\psq}{Parallel SeQUeNCe\xspace} % 相關量子網路平行模擬器
+%% Pointer to the extended results (appendix or supplementary PDF, see \ifappendix).
+\newcommand{\extref}{\ifappendix Appendix~\ref{app:extended}\else the supplementary material\fi}
+\newcommand{\LPs}{\mathcal{L}}              % LP 集合
+\newcommand{\own}{\mathit{own}}            % qubit ownership 記號
+\newcommand{\la}{L}                        % conservative lookahead
+%% 以生成巨集集中管理實驗數據，避免摘要、正文與表格手動更新後不一致。
+%% 第一個檔案是歷史審計資料；第二個是獨立 post-fix memory endpoint，不能混接 cohort。
+\input{numbers}
+\input{generated/numbers_matched_memory}
+\input{generated/numbers_cr}
+\input{generated/numbers_rebuttal}
+\input{generated/numbers_psq}
+\input{generated/numbers_psq_memory}
+
+%% 使用 acmart 已提供的 theorem styles；不另行變更 theorem 字型或間距。
+%% Definition 定義 O1--O3 與 admissible execution；其餘環境用於證明及推論。
+\theoremstyle{acmdefinition}
+\newtheorem{definition}{Definition}
+\theoremstyle{acmplain}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+%% TODO 標記：投稿前請確認 PDF 中已沒有紅字
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\bibliographystyle{ACM-Reference-Format}
+%\citestyle{acmauthoryear}   % 若要改用 author-year 引用格式
+
+\begin{document}
+
+%% 短標題只用於頁眉，長標題保留研究對象與核心方法。
+\title[\textsc{NoSig}: Parallel Quantum Network Simulation]{\textsc{NoSig}: Unpinning Shared Quantum State for Parallel Simulation of Satellite Quantum Networks}
+
+%% ---------------- 作者資訊 ----------------
+%% 投稿版中 anonymous 選項會自動隱藏作者，但仍請填寫正確資訊，
+%% 錄取後切換為 camera-ready 即會顯示。
+%% NoSig 尚未收到確定的作者清單；投稿版使用匿名 placeholder，
+%% camera-ready 保留範本原始欄位，錄取後作者自行填寫正確資料。
+\ifsubmission
+  \author{Anonymous Author(s)}
+  \affiliation{\institution{Anonymous Institution}\country{}}
+\else
+\author{Wei-Chia Hsieh (R15944016)}
+\affiliation{%
+  \institution{National Taiwan University}
+  \department{Graduate Institute of Networking and Multimedia}
+  \city{Taipei}
+  \country{Taiwan}
+}
+\email{r15944016@ntu.edu.tw}
+
+\author{Yi-Ting Liao (R15922090)}
+\affiliation{%
+  \institution{National Taiwan University}
+  \department{Department of Computer Science and Information Engineering}
+  \city{Taipei}
+  \country{Taiwan}
+}
+\email{r15922090@ntu.edu.tw}
+\renewcommand{\shortauthors}{Hsieh and Liao}
+
+\fi
+
+%% ---------------- 摘要（100–400 字） ----------------
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+%% ---------------- CCS 與關鍵字（camera-ready 時需要） ----------------
+%% 到 https://dl.acm.org/ccs 產生後貼上
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10010147.10010169</concept_id>
+       <concept_desc>Computing methodologies~Parallel computing methodologies</concept_desc>
+       <concept_significance>500</concept_significance>
+   </concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Computing methodologies~Parallel computing methodologies}
+
+\keywords{parallel programming, discrete-event simulation, quantum networks, shared memory}
+
+\maketitle
+
+%% 遵循老師先前確認的內容架構：Introduction → Related Work → Methodology →
+%% Experiments → Conclusion。保留範本檔名而非另造 method/eval 檔名。
+%% background.tex 開始 Methodology 並包含背景與分解；design.tex 接續同一節的設計及證明，
+%% 避免重複背景與前言，也不新增無必要的獨立 section。
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/background}
+\input{sections/design}
+\input{sections/evaluation}
+%% v12：不在 Conclusion 前強制換欄／清空所有 floats；避免待排雙欄表格產生半頁空白。
+%% 仍在 References 前使用 FloatBarrier，確保所有正文圖表都已排出。
+\input{sections/conclusion}
+\ifsubmission\else\input{sections/workload}\fi
+
+%% 致謝：投稿版會自動隱藏（anonymous）。
+%% PPoPP 規定：若使用生成式 AI 協助撰寫文字、程式、圖表，須在此揭露。
+%% 依原稿保留 AI 使用揭露；未取得實際 funding 資訊，不填虛構 grant 編號。
+\begin{acks}
+Generative AI coding assistants (Claude Code and OpenAI Codex) wrote most of the simulator,
+the experiment drivers, and the analysis and plotting scripts under the authors' direction,
+and helped draft and revise the manuscript. The authors designed the method and take
+responsibility for the content of this paper.
+\end{acks}
+
+%% 收束正文與致謝的任何剩餘 floats，避免 References 中插入實驗圖表。
+\FloatBarrier
+%% 採用範本原始 references.bib 檔名、ACM-Reference-Format.bst 及數字引用格式。
+%% v11：恢復老師範本的完整 BibTeX 欄位與出版處全名。
+%% ACM-Reference-Format.bst 以作者排序後編號；正文首筆 [20] 屬正常結果，
+%% 不改用引用順序，也不修改 bst 以強迫正文首筆為 [1]。
+\bibliography{references}
+
+%% Extended material (see the \ifappendix switch at the top).
+\ifappendix
+\appendix
+\input{sections/extended}
+\fi
+
+%% PPoPP 不允許 appendix，請勿在此加入 \appendix。
+\end{document}

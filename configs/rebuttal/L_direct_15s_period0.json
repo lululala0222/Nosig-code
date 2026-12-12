@@ -1,0 +1,19 @@
+{
+  "name": "L_direct_15s_period0",
+  "mode": "direct",
+  "sim_time_s": 15.0,
+  "constellation": {
+    "planes": 72,
+    "sats_per_plane": 22,
+    "phasing": 1,
+    "altitude_km": 550.0,
+    "inclination_deg": 53.0
+  },
+  "ground": {
+    "stations_per_region": 30,
+    "min_gs_km": 200.0
+  },
+  "engine": {
+    "resort_period": 0
+  }
+}

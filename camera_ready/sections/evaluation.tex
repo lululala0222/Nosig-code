@@ -1,0 +1,179 @@
+\section{Experiments}
+\label{sec:eval}
+We evaluate correctness and the costs of shared-state access (C1) and LP placement (C2), then characterize their combined performance and scaling.
+
+\subsection{Experimental setup}
+\label{sec:eval-setup}
+\label{sec:workload}
+
+\textbf{Platform.} One \cpuModel{} socket (\numCores{} physical cores, one NUMA node, 125\,GiB RAM), Linux 7.0.0, GCC 13.3, \texttt{powersave} governor; parallel workers and managers are pinned to distinct cores. Serial runs are unpinned, except in the matched memory endpoint cohort, whose Serial runs are pinned externally to worker zero's core. Build flags: \texttt{-O3}, \texttt{-DNDEBUG}, \texttt{-Wall}, \texttt{-Wextra}, \texttt{-Wpedantic}, \texttt{-ffp-contract=off}, \texttt{-march=native}, \texttt{-std=c++20}. The total core budget includes dedicated managers: at 16 cores Central has 15 workers, Sharded 12 and both lock-based stores 16.
+
+\textbf{Workloads.} Table~\ref{tab:workloads} lists Walker-delta circular orbits at 550\,km altitude and 53$^\circ$ inclination. Ground stations are seed-sampled in four regions (Europe, East Asia, North America and South America; radius 1,500\,km, separation at least 200\,km). Every second the contact plan samples visibility above 20$^\circ$ elevation. For range $s$ and elevation $\varepsilon$, transmissivity is $\eta=\min\{1,(D/\theta s)^2\}\allowbreak T_0^{1/\sin\varepsilon}\eta_{\rm det}$ with $D=1$\,m, $\theta=10\,\mu$rad, $T_0=0.8$ and $\eta_{\rm det}=0.5$. Each served pair receives Poisson coincidences at rate $R\eta_a\eta_b$; the satellite creates a Werner pair ($F_0=0.98$) and transfers its halves with delay $s/c$. Direct mode serves up to two disjoint pairs of visible stations, measuring on arrival (BBM92~\cite{gisin2002cryptography}). Memory mode serves one hub and up to two leaves, with hub/leaf roles alternating by station index within each region. Stations have 16,384 memory slots, depolarizing $T_2=1$\,s, cutoff 50\,ms and swap success probability 0.5. Hubs swap two available halves with distinct partners and send results over fiber; one designated leaf applies the frame correction, and surviving leaves measure on success.
+
+% 表格請用 booktabs；表格內文字不可小於 8pt（勿用 \tiny、\scriptsize）
+% v12：Table 1 優先欄底放置，使其接近 Experiments 中的 Workloads 段落。
+\begin{table}[!b]
+\caption{Workloads: planes $\times$ satellites/plane, horizons (simulated seconds), and nominal-window events $NL/H$ from full traces.}
+\label{tab:workloads}
+\centering
+% 僅本表局部欄內 padding；保持 ACM 欄距、字級與頁邊界不變。
+% 9pt 表格文字避免狹窄欄位造成溢出。Caption 保留 ACM 預設。
+% v15：單欄 Table 1 試排 10pt 超出欄寬，維持原生 9pt，不以壓縮欄距硬塞。
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & Orbit & Ground & Trace/timed & \multicolumn{2}{c}{Events/window} \\
+ & layout & stations & horizons & Direct & Memory \\
+\midrule
+C144 & $12\times12$ & 20 & 10/10 & \eventsPerWindowSdirect & \eventsPerWindowSmemory \\
+C528 & $24\times22$ & 60 & 60/60 & \eventsPerWindowMdirect & \eventsPerWindowMmemory \\
+C1584 & $72\times22$ & 120 & 60/15 & \eventsPerWindowLdirect & \eventsPerWindowLmemory \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 1\,GHz source intensity in scaling is synthetic: detected-coincidence thinning omits lost photons and individual hardware events. A fitted single-satellite calibration (5.9\,MHz, 1,200\,km station separation, 64--82\,dB target loss) produces 271 coincidences in 400\,s (0.68\,Hz) versus the reported Micius rate of about 1.1\,Hz~\cite{yin2017satellite}; extra loss 4.64\,dB/downlink, $T_0=0.43$, minimum elevation 16.7$^\circ$, QBER 2.9\%. This is an order-of-magnitude check after fitting, not independent validation.
+
+\textbf{Baselines.} Serial uses an optimized monotone radix queue, global timestamp order and no window or state-lock overhead. Parallel variants share LP-local streams, models and the window engine, differing in two policies:
+\begin{itemize}
+\item \emph{State access:} Central serves synchronous requests via two-slot SPSC rings, one per worker. The manager scans rings in round-robin order. Each ring permits one outstanding request and uses acquire and release synchronization. Polling uses CPU relax and periodic yields. Create/apply/BSM are individual requests (one request for a BSM); observation and reclamation use a window flush. Sharded uses four managers. Global lock uses one mutex for all pairs. Order-free uses per-pair synchronization (\S\ref{sec:store}).
+\item \emph{Placement:} Geo assigns geographic LP blocks, ordered by region and longitude. Oracle uses LPT with whole-run event counts from a matching serial pilot; SA starts with that mapping and samples 20,000 LP moves using a dedicated pilot-seeded stream, minimizing the normalized squared event and resident-memory loads and pair-crossing fraction with unit weights. Sticky and Claim use online counts (\S\ref{sec:sched}).
+\end{itemize}
+\sys denotes Order-free + Sticky. Central reproduces the synchronous global state manager of \psq~\cite{wu2024parallel} inside our kernel, so it differs from \sys only in state access. Batching requests would shorten the request path, but one manager thread would still apply every pair operation. A wall-time comparison with \psq itself also mixes language, event granularity and protocols, and \psq cannot model moving satellites; \S\ref{sec:eval-psq} nevertheless runs it on a satellite snapshot.
+
+\textbf{Timing.} A steady clock measures the event loop, excluding geometry/contact-plan generation, thread launch and output I/O; parallel timing starts after affinity and includes synchronization. Strong scaling and factorial use distinct cohorts, each with five Serial and five parallel repetitions at seed 1; all runs, including slow ones, contribute. Following benchmarking guidance~\cite{hoefler2015benchmarking}, for matched workloads the aggregate speedup on $P$ total cores is $S_P=\overline{T}_{\rm Serial}/\overline{T}_P$, and efficiency is $S_P/P$. Speedup ranges $[\overline{T}_{\rm Serial}/\max_iT_{P,i},\allowbreak\overline{T}_{\rm Serial}/\min_iT_{P,i}]$ vary only parallel time, not the Serial mean. They do not describe confidence intervals or cross-seed variability. Memory strong scaling, the memory placement comparison, longer horizons and the \psq comparison come from a later campaign on the same host under the same protocol; \extref{} lists the cohort behind every result.
+
+\textbf{Observation-policy audit.} Historical Serial memory timings include \historicalSerialMemReads{} extra delivery-time reads per C1584 run, so they enter no memory speedup. All memory speedups use post-fix runs with deferred observation, in which both engines log zero delivery-time reads and identical protocol counts: a matched 16-core endpoint cohort (five runs per engine, alternating which engine runs first) and a later 1--16-core sweep (Figure~\ref{fig:scale}, bottom).
+
+% [!t] 使用標準 LaTeX 頂部浮動選項，僅放寬浮動比例限制以使圖表靠近討論，不更動 ACM 版面。
+
+
+\textbf{Instrumentation.} Worker-phase accounting separates event work, sampled store wait, barrier wait, scheduling, drain (queue insertion/minimum scans) and observations (barrier-time store work); manager CPU time is excluded. Store wait is sampled once per 64 operations, multiplied by 64 and capped at event time; callback scheduling is excluded from barrier wait. A separate C528 six-worker test (six runs per condition, 60\,s) measures instrumentation overhead of 1.18\% (6.162 vs 6.090\,s) for direct and 1.15\% (26.113 vs 25.817\,s) for memory, not a bound on all configurations.
+
+\subsection{Correctness validation}
+\label{sec:eval-correct}
+Theorem~\ref{thm:main} and Corollary~\ref{cor:unpin} give the semantic conditions for C1 and C2, respectively. We test their implementation through the instrument algebra (randomized and owner-first interleavings with labeled unnormalized matrices, sampled joint outcomes and outcome-conditioned Werner-pair swaps), concurrent store (eight owners, concurrent BSM, forwarding and reclamation, shared transfers and overlapping Sharded BSMs), and end-to-end protocols. The \texttt{micro\_race} campaign reports 3,000 passing stress runs with eight unpinned workers, three schedulers and alternating diagnostics; this is selected-interleaving evidence, not a proof of race freedom. Post-fix regression checks also include Release, ThreadSanitizer, count invariants and statistical agreement.
+
+\textbf{Physical outcomes.} In these workloads, arrival, memory availability, cutoff and independently sampled swap success determine event generation, whereas BSM bits affect frame correction and measured bits affect QBER. Fixed per-LP draw consumption fixes counts at a given seed, not necessarily sampled measurement bits. Table~\ref{tab:correct} reports 20 paired C528 seeds; all count records (events, creations, discards, deliveries and sifted bits) match. Within-seed QBER and terminal-fidelity differences use 95\% two-sided Student $t$ intervals; these quantify test resolution rather than prove equivalence.
+
+\begin{table}[t]
+\centering
+\caption{C528, 60\,s, 20 paired seeds. $\Delta=$ NoSig--Serial (mean $\pm$ 95\% $t$-interval half-width); QBER differences in percentage points; key is sifted bits.}
+\label{tab:correct}
+% 數據由生成檔集中管理；只縮到表格內 9pt，caption 不受影響。
+% v15：單欄 Table 3 試排 10pt 超出欄寬，維持 9pt，以保留數值完整與欄間閱讀空間。
+\small
+\input{generated/tab_e8_correct}
+\end{table}
+
+\textbf{Diagnostic outcomes.} Figure~\ref{fig:bias} compares parallel and Serial under each policy's own reference. At a 50\,ms cutoff the delivery-time discrepancy is $\naiveBiasRace\pm\naiveBiasRaceCI$ in the high-rate 5\,s fixed-satellite stress case and $\naiveBias\pm\naiveBiasCI$ in C528 memory (15\,s); the sign is workload-dependent. Terminal differences and interval half-widths round to zero at four decimals for these two cases. Within the C528 parallel runs, delivery-time minus terminal fidelity is $\naiveOffsetM\pm\naiveOffsetMCI$, a distinct comparison changing read times and potentially sampled population.
+
+% 單欄圖用 figure；跨雙欄用 figure*
+% 圖中文字需 >= 8pt：產生圖時請以實際刊出寬度（單欄約 3.33 in）設定字級，
+% 不要把大圖用 \includegraphics 縮小。
+% [!t] 使用標準 LaTeX 頂部浮動選項，僅放寬浮動比例限制以使圖表靠近討論，不更動 ACM 版面。
+\begin{figure*}[!t]
+\centering
+% 原始 E9 向量圖為 7 in × 2.65 in、8pt 文字；以原生全欄寬刊出，不再縮成 .90。
+\includegraphics[width=\textwidth]{generated/fig_e9_bias}
+\caption{Mean parallel--Serial fidelity differences with 95\% $t$ intervals (20 paired seeds); Naive = delivery-time, Retire-and-defer = terminal. Each uses its own Serial reference; larger/smaller values are not metric-equivalence claims. The panels share a vertical scale; cutoff is logarithmic.}
+\label{fig:bias}
+  % \Description 是 ACM 要求的無障礙替代文字，不會印在 PDF 上
+\Description{Delivery-time differences have opposite signs in the two workloads. Terminal differences lie near zero across cutoffs.}
+\end{figure*}
+
+\subsection{Performance and scalability}
+\label{sec:eval-scale}
+
+% [!t] 使用標準 LaTeX 頂部浮動選項，僅放寬浮動比例限制以使圖表靠近討論，不更動 ACM 版面。
+\begin{figure*}[!t]
+\centering
+% Strong scaling 以原生雙欄寬度輸出，log ticks 使用完整小數以免上標字級低於 8pt。
+\includegraphics[width=\textwidth]{generated/fig_e3_scale}
+\caption{Fixed-workload strong scaling (log axes; ratio of means against Serial, fixed-numerator min--max, ideal diagonals). Top: direct mode, all four stores. Bottom: memory mode, \sys against the post-fix Serial (later sweep). Total cores include dedicated managers: one for Central and four for Sharded, resulting in minimum configurations of two and five cores, respectively.}
+\label{fig:scale}
+\Description{Three direct-mode speedup panels compare the four access paths across cores; three memory-mode panels show NoSig speedup close to the ideal diagonal on C528 and C1584.}
+\end{figure*}
+
+% v12：先排 weak-scaling 原生單欄圖，保留 Fig. 6 在 Fig. 7 之前的編號。
+% [!t] 使用標準 LaTeX 頂部浮動選項，僅放寬浮動比例限制以使圖表靠近討論，不更動 ACM 版面。
+\begin{figure}[!t]
+\centering
+% Event-rate weak scaling 為原生單欄圖，與雙欄 strong scaling 分開以利解讀。
+\includegraphics[width=\columnwidth]{generated/fig_e4_weak}
+\caption{Event-rate weak scaling at fixed C528 topology. Points average five paired one-worker-to-$P$-worker time ratios; whiskers show observed paired minima and maxima.}
+\label{fig:weak}
+\Description{Direct and memory weak-scaling efficiencies decrease as the number of workers increases.}
+\end{figure}
+
+% v13：正式 v12 PDF 中 Fig. 7 跨雙欄，需等待先前單欄 Fig. 6 排出，造成第 9 頁右下空白。
+% Fig. 7 改為原生單欄的上下兩面板，讓圖表可以使用尚未填滿的單欄空間。
+% 保留 caption、label、資料、正文論述與 References 前的 FloatBarrier；不改全域排版。
+% [!tb] 允許欄頂或欄底放置，避免浮動圖表因僅可欄頂放置而延後；不更動 ACM 版面。
+\begin{figure}[!tb]
+\centering
+% Phase breakdown 以原生單欄寬度重繪，不縮小雙欄 PDF；維持 9pt 文字及所有數值。
+% v15：Fig. 5–7 以 10pt 重繪，適度增加畫布高度，維持原生寬度與所有數值。
+\includegraphics[width=\columnwidth]{generated/fig_e5_breakdown}
+\caption{Recorded worker-phase shares, direct mode, 16 total cores. Bars average five per-run normalized worker sums; manager CPU time is excluded. Pair lock = Order-free; store wait is estimated service wait or sampled lock acquisition. Shares are not wall-time savings.}
+\label{fig:breakdown}
+\Description{Normalized phase shares show service wait dominating Central; static and dynamic Order-free placements differ in barrier wait.}
+\end{figure}
+
+% [!t] 使用標準 LaTeX 頂部浮動選項，僅放寬浮動比例限制以使圖表靠近討論，不更動 ACM 版面。
+\begin{table*}[!t]
+\centering
+\caption{C1584 direct factorial, 15\,s, 16 total cores (Central 15 workers, Sharded 12, lock-based 16). Ratio of mean times [observed min--max] relative to the independent matched Serial reference.}
+\label{tab:ablation}
+% 數據由生成檔集中管理；只縮到表格內 9pt，caption 不受影響。
+% v15：表格內改為 10pt，增進數字可讀性；caption 維持模板原狀。
+\normalsize
+\input{generated/tab_e6_ablation}
+\end{table*}
+
+
+\textbf{Strong scaling.} Figure~\ref{fig:scale} shows speedup in both modes. At 16 cores, \sys achieves \speedupL$\times$ speedup on C1584 direct (\auditEffDirectL\% efficiency), reducing mean time from \auditSerialDirectL{} to \auditNoSigDirectL\,s. The smaller C144 workload exposes less parallel work; one-worker C528 direct achieves \auditOneWorkerSpeedupM$\times$ Serial due to window-engine overhead. In memory mode, \sys reaches \crMemSpeedupMSixteen$\times$ on C528 and \crMemSpeedupLSixteen$\times$ on C1584 at 16 cores (\crMemEffLSixteen\% efficiency); the separate matched endpoint cohort gives \matchedMemorySpeedupSmall$\times$, \matchedMemorySpeedupMedium$\times$ and \matchedMemorySpeedupLarge$\times$ on C144, C528 and C1584. Memory mode scales better because each event carries more work: on C1584 Serial processes \crSerialRateDirectL{}\,M direct but only \crSerialRateMemoryL{}\,M memory events per second, while windows hold similar event counts (Table~\ref{tab:workloads}), so the same synchronization is spread over about twice the work.
+
+In the 16-core all-store sweep of the submitted paper (before the memory-mode Serial fix), Central runs C1584 direct in \auditCentralDirectL\,s and memory in \auditCentralMemoryL\,s, respectively \gainOverCentralL$\times$ and \gainOverCentralLMem$\times$ \sys's mean times; these ratios compare the recorded parallel engines directly. Sharding also performs poorly: its four managers leave 12 of 16 cores to workers, and a swap across two shards holds both shard gates, serializing two managers. These memory ratios compare parallel access paths, not the post-fix Serial reference.
+
+\textbf{Event-rate weak scaling.} Fix C528 topology and 60\,s horizon and vary intensity as $R=1\,\mathrm{GHz}\times P/16$. Efficiency is $\frac15\sum_i T_{1,i}/T_{P,i}$, using the lower-intensity one-worker run. Realized global mean events per worker are 21.66--21.89 million (direct) and 40.77--41.47 million (memory); 1-to-16-worker changes are +0.31\% and $-0.95$\%, respectively. Event-type mixes remain similar but actual per-worker costs may vary. At 16 workers, efficiency is 38.70\% and 56.69\%. For per-window worker events or Phase A time $x_{wj}$ define
+\[
+I(x)=P\sum_w\max_j x_{wj}/\sum_{w,j}x_{wj}.
+\]
+At 16 workers, median event indices are 1.096 (direct) and 1.184 (memory). Phase A indices are 1.017 and 1.044 (including scheduling and state access); unity denotes balance. Imbalance alone cannot explain weak efficiency: direct-mode events are light, so per-event queue, lock and barrier costs dominate. This measures rate scaling at fixed topology, not scaling in network size (Figure~\ref{fig:weak}).
+
+
+
+
+
+\subsection{Performance breakdown}
+\label{sec:eval-breakdown}
+\label{sec:eval-why}
+
+\textbf{C1: State-access overhead.} With Sticky, Central spends a median \centralManagerWaitPct\% of recorded worker-phase time waiting for service on C1584 direct. \sys eliminates that per-operation request/reply path and has an estimated lock-acquisition share of \orderfreeLockWaitPct\%. Only \orderfreeContendedPct\% of its acquisitions find the lock already held, so this share is not explained by waiting for held locks; moving lock and pair-state cache lines between cores is a plausible cause, which these counts alone do not identify. Neither share measures wall-time savings; manager CPU time is excluded. In the same pre-fix all-store sweep, the corresponding C1584 memory median shares are \centralMemoryWaitPct\% (Central service wait) and \orderfreeMemoryWaitPct\% (\sys lock acquisition). With 16 workers for both, Global lock takes \gainOverGlobalLMem$\times$ \sys's memory wall time. These observations support C1 through comparisons among parallel stores.
+
+\textbf{C2: Placement and synchronization.} In a separate 600\,s C528 direct trace at 10\,MHz, pilot LPT yields a median busiest-to-mean event count ratio of 1.44 in nonempty 100\,ms bins across 16 workers (including idle workers). With Order-free fixed, the three static placement policies have a median 44.3\% barrier share (mean across policies per repetition, then median across repetitions). This is consistent with unequal within-window work but includes synchronization cost. Scheduling gains also include claim overhead and locality; no cache-miss attribution is implied. Figure~\ref{fig:breakdown} shows separately normalized worker-phase shares.
+
+\textbf{Cost of constraining placement.} In a trace-only co-location model, connect LPs creating, updating or using a common pair in each length-$L$ bin (isolated LPs form separate components); for $N_w$ events and largest connected component $M_w$ events, the event-weighted per-bin parallelism proxy $\sum_w N_w(N_w/M_w)/\sum_w N_w$ is 4.09/4.17 for C528/C1584 memory. Largest components account for 24.8\% of C528 memory events. This optimistic equal-cost proxy is not a whole-run speedup upper bound.
+
+
+\subsection{Ablation study}
+\label{sec:eval-ablation}
+Table~\ref{tab:ablation} crosses four stores with five placement policies on the independent C1584 direct cohort.
+
+
+\textbf{C1:} fixing Sticky, Order-free achieves about 9.16$\times$ while the other stores remain below 1$\times$. Comparing Order-free with Global lock at 16 workers controls for dedicated-core cost, supporting the benefit of fine-grained access.
+\textbf{C2:} fixing Order-free, Sticky outperforms static Oracle/SA and online Claim, demonstrating the net benefit of the adaptive policy on this workload. Dynamic scheduling helps more with Order-free than with the measured manager and global-lock stores, consistent with state access bottlenecking the latter. The conditional gains are not additive. In memory mode (C528, Order-free fixed), Sticky reaches \crSchedSticky$\times$ against \crSchedClaim$\times$ for Claim, \crSchedOracle$\times$ for Oracle, \crSchedSA$\times$ for SA and \crSchedGeo$\times$ for Geo, so adaptive placement also wins there. Sticky's slack and period were set once, not tuned: slack from 0\% to 10\% changes wall time by at most \crSlackSpreadM\% (C528) and \crSlackSpreadL\% (C1584), whereas reassigning every round costs \crPeriodZeroSlowdownM\% and \crPeriodZeroSlowdownL\% (\extref).
+
+
+
+\subsection{Sensitivity to workload intensity}
+\label{sec:eval-sens}
+Conservative windows incur synchronization and exchange overhead. Sweeping C528 direct intensity from $10^7$ to $10^{10}$\,Hz, the first measured point from which 16-core efficiency remains above one half has approximately \eventsPerWindowHalfEffThreshold{} nominal events/window ($NL/H$, where $N$ is full-trace events and $H$ its horizon), corresponding to \eventsPerWindowHalfEffSpeedup$\times$ speedup. At 1\,GHz the workload has \eventsPerWindowMdirect{} events/nominal window and \speedupM$\times$ speedup. The crossover is specific to this workload, lookahead and hardware, not a universal threshold~\cite{nicol1993cost}. At the fitted 5.9\,MHz rate a C528 window holds only \crLowRateEventsPerWindowDirect{} events, and \sys runs at \crLowRateDirectSixteen$\times$ (direct) and \crLowRateMemorySixteen$\times$ (memory) of Serial speed on 16 cores. Whether larger constellations at this rate benefit was not measured; the intensity sweep suggests that enough events per window are needed.
+
+\textbf{Horizon and topology change.} C1584 timings use 15\,s so that the slowest baselines finish within our budget. The topology still changes within that window: the C1584 contact plan has \topoChangesFifteen{} contact starts and ends, and Sticky reassigns LPs \crReassignmentsL{} times, moving \crMovedLPsL{} each time. Over 600\,s (\topoChangesSixHundred{} starts and ends), \sys reaches \crLongDirectSixHundred$\times$ (direct) and \crLongMemorySixHundred$\times$ (memory) on 16 cores in one run each, against \crLongDirectFifteen$\times$ and \crMemSpeedupLSixteen$\times$ at 15\,s.
+
+\subsection{Comparison with \psq}
+\label{sec:eval-psq}
+\psq has no orbit or time-varying-link model, so we exported C144's $t{=}0$ geometry and source pairing into its native router stack and ran it on the same 16 cores. Over 0.25\,s of memory mode, \sys Serial takes \PSQCOneFourFourMemoryDynamicSerialWallSeconds\,s, whereas \psq takes \PSQCOneFourFourMemorySequenceOneWallSeconds\,s on one MPI rank and \PSQCOneFourFourMemorySequenceSixteenWallSeconds\,s on 16 (\PSQCOneFourFourMemorySequenceSixteenSpeedup$\times$). Its nodes are pinned to ranks while the work sits on a few active satellite chains: the busiest of 16 ranks executes \psqBusiestRankPctSixteen\% of the events and \psqIdleRanksSixteen{} ranks execute none. Its photon-level events are finer than ours, so event rates are not compared. A snapshot also changes the results. Running \sys with its contact plan frozen at $t{=}0$ for 600\,s on C528 misattributes \frozenLoadMovedDirect\% (direct) and \frozenLoadMovedMemory\% (memory) of station load and overcounts delivered pairs by \frozenDeliveredErrMemory\% (\extref).

@@ -1,0 +1,3 @@
+#!/bin/sh
+# C++ compiler for machines without g++/clang++: zig's bundled clang (uv tool install ziglang).
+exec python-zig c++ "$@"

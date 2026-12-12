@@ -1,0 +1,50 @@
+[
+  {
+    "scenario": "C144",
+    "mode": "direct",
+    "events": 3856757,
+    "event_weighted_mean_bound": 4.24553886613519,
+    "event_weighted_mean_share": 0.24747216378942205,
+    "mean_share": 0.2368046765029696
+  },
+  {
+    "scenario": "C144",
+    "mode": "memory",
+    "events": 5556939,
+    "event_weighted_mean_bound": 4.176774682316225,
+    "event_weighted_mean_share": 0.27091335715580106,
+    "mean_share": 0.27450213424757786
+  },
+  {
+    "scenario": "C1584",
+    "mode": "direct",
+    "events": 22451981,
+    "event_weighted_mean_bound": 5.114968030149058,
+    "event_weighted_mean_share": 0.19682089522523646,
+    "mean_share": 0.19658350088949558
+  },
+  {
+    "scenario": "C1584",
+    "mode": "memory",
+    "events": 19657094,
+    "event_weighted_mean_bound": 3.8437378645184843,
+    "event_weighted_mean_share": 0.26201512797364657,
+    "mean_share": 0.26000841891070964
+  },
+  {
+    "scenario": "C528",
+    "mode": "direct",
+    "events": 18494339,
+    "event_weighted_mean_bound": 4.822008388970668,
+    "event_weighted_mean_share": 0.20773351240074056,
+    "mean_share": 0.20735157325340667
+  },
+  {
+    "scenario": "C528",
+    "mode": "memory",
+    "events": 31636635,
+    "event_weighted_mean_bound": 4.020654795901324,
+    "event_weighted_mean_share": 0.2506006722902104,
+    "mean_share": 0.25226641568060504
+  }
+]

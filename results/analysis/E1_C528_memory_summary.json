@@ -1,0 +1,14 @@
+{
+  "event_weighted_mean_bound": 4.085245067889428,
+  "event_weighted_mean_share": 0.24801520545689754,
+  "events": 652367901.0,
+  "expected_bins_or_windows": 61183,
+  "expected_event_count": 652369515,
+  "mean_share": 0.2472000340080908,
+  "mode": "memory",
+  "observed_bins_or_windows": 61183,
+  "observed_event_count": 652369515,
+  "scenario": "C528",
+  "trace_complete": true,
+  "trace_warnings": []
+}

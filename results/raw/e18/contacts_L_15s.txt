@@ -1,0 +1,9 @@
+config=L_direct_600s seed=1
+satellites=1584 stations=120 steps=15 step_s=1.000000 sim_time_s=15.000000
+plan_source=fresh plan_setup_s=0.008481
+contacts=2045 boundary_clipped=2045
+topology_changes: contact_starts=110 contact_ends=101 satellite_visible_set_changes=206
+contact_duration_s: mean=14.212714 max=15.000000 (clipped to simulation interval)
+mean_visible_satellites_per_station=16.147222
+eta_samples=29065 eta_percentiles: p0=0.001556 p5=0.001656 p25=0.002186 p50=0.003281 p75=0.005509 p95=0.010686 p100=0.013222
+lookahead_ns=1834602 lookahead_ms=1.834602

@@ -1,0 +1,37 @@
+%% Supplementary material: the same sections/extended.tex that main.tex prints as an
+%% appendix when \appendixtrue. Compile main.tex first (cross-references use main.aux).
+\documentclass[sigplan,10pt]{acmart}
+\settopmatter{printfolios=true,printccs=false,printacmref=false}
+\setcopyright{none}
+\acmConference[PPoPP '27]{The 32nd ACM SIGPLAN Annual Symposium on
+  Principles and Practice of Parallel Programming}{March 20--24, 2027}
+  {Salt Lake City, UT, USA}
+\acmYear{2027}\acmISBN{}\acmDOI{}
+\usepackage{booktabs}
+\usepackage{xspace}
+\usepackage{xr}
+\externaldocument{main}
+% xr also imports acmart's internal tocindent labels from main.aux; drop them.
+\makeatletter\@for\nosig@l:=-1,0,1,2,3,4,5,6\do{\expandafter\let\csname r@tocindent\nosig@l\endcsname\@undefined}\makeatother
+\newcommand{\sys}{\textsc{NoSig}\xspace}
+\newcommand{\psq}{Parallel SeQUeNCe\xspace}
+\input{numbers}
+\input{generated/numbers_matched_memory}
+\input{generated/numbers_cr}
+\input{generated/numbers_rebuttal}
+\input{generated/numbers_psq}
+\input{generated/numbers_psq_memory}
+\renewcommand{\thetable}{S\arabic{table}}
+\begin{document}
+\title{Supplementary Material for \textsc{NoSig}: Unpinning Shared Quantum State for Parallel Simulation of Satellite Quantum Networks}
+\author{Wei-Chia Hsieh (R15944016)}
+\affiliation{\institution{National Taiwan University}\city{Taipei}\country{Taiwan}}
+\email{r15944016@ntu.edu.tw}
+\author{Yi-Ting Liao (R15922090)}
+\affiliation{\institution{National Taiwan University}\city{Taipei}\country{Taiwan}}
+\email{r15922090@ntu.edu.tw}
+\maketitle
+\input{sections/extended}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\end{document}

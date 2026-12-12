@@ -1,0 +1,19 @@
+{
+  "name": "E7_M_direct_R100000000",
+  "mode": "direct",
+  "sim_time_s": 60.0,
+  "constellation": {
+    "planes": 24,
+    "sats_per_plane": 22,
+    "phasing": 1,
+    "altitude_km": 550.0,
+    "inclination_deg": 53.0
+  },
+  "ground": {
+    "stations_per_region": 15,
+    "min_gs_km": 200.0
+  },
+  "source": {
+    "rate_hz": 100000000
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "W4_memory",
+  "mode": "memory",
+  "sim_time_s": 60.0,
+  "constellation": {
+    "planes": 24,
+    "sats_per_plane": 22,
+    "phasing": 1,
+    "altitude_km": 550.0,
+    "inclination_deg": 53.0
+  },
+  "ground": {
+    "stations_per_region": 15,
+    "min_gs_km": 200.0
+  },
+  "station": {
+    "memories": 16384
+  },
+  "source": {
+    "rate_hz": 250000000.0
+  }
+}
